@@ -82,6 +82,92 @@
         .resultado-tecnico.estado-cliente { border-left-color: #198754; }
         .resultado-distancia { font-size: 1.15rem; font-weight: 700; color: #7db5ff; }
         #statusLocalizador { min-height: 24px; }
+
+        /* Ajuste compacto dos painéis de Envios e Retornos */
+        #secao-envios .row.g-3.mb-4.admin-panel,
+        #secao-retornos .row.g-3.mb-4.admin-panel { margin-bottom: .65rem !important; }
+        #secao-envios .admin-panel .card,
+        #secao-retornos .admin-panel .card { padding: .65rem !important; }
+        /* Envios e Retornos: formulário à esquerda e importação à direita */
+        #secao-envios .admin-panel > .col-lg-9,
+        #secao-retornos .admin-panel > .col-lg-9 { order: 1; width: 75%; }
+        #secao-envios .admin-panel > .col-lg-3,
+        #secao-retornos .admin-panel > .col-lg-3 { order: 2; width: 25%; }
+        @media (max-width: 991.98px) {
+            #secao-envios .admin-panel > .col-lg-9,
+            #secao-retornos .admin-panel > .col-lg-9,
+            #secao-envios .admin-panel > .col-lg-3,
+            #secao-retornos .admin-panel > .col-lg-3 { width: 100%; }
+            #secao-envios .admin-panel > .col-lg-9,
+            #secao-retornos .admin-panel > .col-lg-9 { order: 1; }
+            #secao-envios .admin-panel > .col-lg-3,
+            #secao-retornos .admin-panel > .col-lg-3 { order: 2; }
+        }
+        #secao-envios .card.p-3.mb-4,
+        #secao-retornos .card.p-3.mb-4 { padding: .65rem !important; margin-bottom: .65rem !important; }
+        #secao-envios .form-text,
+        #secao-retornos .form-text { margin-top: .1rem; line-height: 1.1; }
+        #secao-envios .table-responsive,
+        #secao-retornos .table-responsive { max-height: 68vh; }
+        .calc-total { background: #adb5bd; color: #17202a; border: 1px solid #6c757d; }
+        .calc-section-title { background: #2e6da4; color: #fff; }
+        .calc-reembolso-row { display: grid; grid-template-columns: minmax(0,1fr) 105px 34px; gap: .35rem; margin-bottom: .35rem; }
+
+        /* Calculadora compacta: 6 reembolsos fixos e deslocamento em uma linha */
+        #secao-calculadora > .card { padding: .55rem !important; }
+        #secao-calculadora h5 { margin-bottom: 0 !important; font-size: 1.05rem; }
+        #secao-calculadora .calc-section-title { padding-top: .4rem !important; padding-bottom: .4rem !important; margin-bottom: .5rem !important; }
+        #secao-calculadora .border.rounded.p-3 { padding: .65rem !important; }
+        #secao-calculadora .row.g-3 { --bs-gutter-y: .55rem; }
+        #secao-calculadora .form-label { margin-bottom: .2rem; }
+        #secao-calculadora .form-control { min-height: 32px; }
+        #secao-calculadora .calc-deslocamento-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.45rem; align-items:end; }
+        #secao-calculadora .calc-deslocamento-grid .form-control { min-width:0; padding:.35rem .45rem; }
+        #secao-calculadora .calc-total { min-height: 38px; width: min(100%, 330px); margin-top:.55rem; margin-left:auto; padding:.4rem .7rem !important; }
+        #secao-calculadora .calc-total strong:first-child { font-size:.85rem !important; }
+        #secao-calculadora .calc-total strong:last-child { font-size:1.2rem !important; }
+        #secao-calculadora .calc-total-geral-wrap { display:flex; justify-content:flex-end; }
+        @media (max-width: 576px) {
+            .calc-reembolso-row { grid-template-columns: minmax(0,1fr) 88px 30px; gap:.25rem; }
+            #secao-calculadora .calc-deslocamento-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:.25rem; }
+            #secao-calculadora .calc-deslocamento-grid .form-label { font-size:.68rem !important; line-height:1.1; }
+            #secao-calculadora .calc-deslocamento-grid .form-control { font-size:.78rem; padding:.3rem .25rem; }
+            #secao-calculadora .calc-total { width:min(100%, 270px); }
+        }
+
+        /* Cinco abas com retângulos uniformes e mais compactos */
+        #abasSistema {
+            display: grid !important;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: .3rem !important;
+            align-items: stretch;
+            margin-bottom: .65rem !important;
+        }
+        #abasSistema .nav-item { min-width: 0; }
+        #abasSistema .nav-link {
+            width: 100%;
+            min-height: 36px;
+            height: 100%;
+            padding: .32rem .22rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            white-space: normal;
+            line-height: 1.1;
+            font-size: .80rem;
+            border-radius: .35rem;
+        }
+        #abasSistema .nav-link i { font-size: .78rem; margin-right: .22rem !important; }
+        @media (max-width: 900px) {
+            #abasSistema { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .22rem !important; }
+            #abasSistema .nav-link { min-height: 35px; padding: .28rem .14rem; font-size: .73rem; }
+        }
+        @media (max-width: 576px) {
+            .calc-reembolso-row { grid-template-columns: minmax(0,1fr) 95px 34px; }
+            #abasSistema { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem !important; }
+            #abasSistema .nav-link { min-height: 34px; padding: .28rem .2rem; font-size: .78rem; }
+        }
     </style>
 </head>
 <body>
@@ -173,6 +259,11 @@
                         <i class="fas fa-map-marker-alt me-1"></i> Localizador de Técnicos
                     </button>
                 </li>
+                <li class="nav-item">
+                    <button class="nav-link" id="tab-calculadora" onclick="trocarAba('calculadora')">
+                        <i class="fas fa-calculator me-1"></i> Calculadora
+                    </button>
+                </li>
             </ul>
 
             <!-- ========================================== -->
@@ -180,25 +271,7 @@
             <!-- ========================================== -->
             <div id="secao-tecnicos">
                 <!-- Painel Admin Técnicos -->
-                <div class="row g-3 mb-4 d-none admin-panel">
-                    <div class="col-lg-4">
-                        <div class="card p-3 h-100 d-flex flex-column justify-content-between">
-                            <div>
-                                <h5 class="card-title text-primary mb-2"><i class="fas fa-file-excel me-2"></i>Importar Planilha de Técnicos</h5>
-                                <p class="text-muted small mb-3">Envie um arquivo Excel/CSV (lê a aba "Técnicos" ou a primeira aba).</p>
-                            </div>
-                            <div class="d-flex flex-column gap-2">
-                                <button class="btn btn-outline-primary w-100 py-2 fw-semibold" onclick="document.getElementById('inputPlanilhaTecnicos').click();">
-                                    <i class="fas fa-cloud-upload-alt me-2"></i> Selecionar Planilha (.xlsx)
-                                </button>
-                                <input type="file" id="inputPlanilhaTecnicos" accept=".xlsx, .xls, .csv" class="d-none" onchange="processarPlanilhaTecnicos(event)">
-                                <button class="btn btn-outline-danger btn-sm w-100 fw-semibold" onclick="limparBanco('tecnicos')">
-                                    <i class="fas fa-trash-alt me-1"></i> Limpar Todos os Técnicos
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
+                <div class="row g-3 mb-4 d-none admin-panel align-items-stretch">
                     <div class="col-lg-8">
                         <div class="card p-3 h-100">
                             <h5 class="card-title text-success mb-3" id="formTituloTec"><i class="fas fa-user-plus me-2"></i>Inserir Novo Técnico</h5>
@@ -241,8 +314,25 @@
                             </form>
                         </div>
                     </div>
-                </div>
 
+                    <div class="col-lg-4">
+                        <div class="card p-3 h-100 d-flex flex-column justify-content-between">
+                            <div>
+                                <h5 class="card-title text-primary mb-2"><i class="fas fa-file-excel me-2"></i>Importar Planilha de Técnicos</h5>
+                                <p class="text-muted small mb-3">Envie um arquivo Excel/CSV (lê a aba "Técnicos" ou a primeira aba).</p>
+                            </div>
+                            <div class="d-flex flex-column gap-2">
+                                <button class="btn btn-outline-primary w-100 py-2 fw-semibold" onclick="document.getElementById('inputPlanilhaTecnicos').click();">
+                                    <i class="fas fa-cloud-upload-alt me-2"></i> Selecionar Planilha (.xlsx)
+                                </button>
+                                <input type="file" id="inputPlanilhaTecnicos" accept=".xlsx, .xls, .csv" class="d-none" onchange="processarPlanilhaTecnicos(event)">
+                                <button class="btn btn-outline-danger btn-sm w-100 fw-semibold" onclick="limparBanco('tecnicos')">
+                                    <i class="fas fa-trash-alt me-1"></i> Limpar Todos os Técnicos
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 <!-- Filtros Técnicos -->
                 <div class="card p-3 p-md-4 mb-4">
                     <div class="row g-3">
@@ -303,7 +393,7 @@
             <div id="secao-localizador" class="d-none">
                 <div class="card p-3 p-md-4 mb-3">
                     <h5 class="text-info mb-2"><i class="fas fa-map-marked-alt me-2"></i>Localizar técnicos próximos</h5>
-                    <p class="text-muted small mb-3">Informe a cidade e o estado do cliente. O sistema calcula a distância estimada por carro entre os centros urbanos e organiza os profissionais pela menor rota. Serão exibidos somente técnicos em até 350 km por estrada.</p>
+                    <p class="text-muted small mb-3">Informe a cidade e o estado do cliente. O sistema calcula a distância estimada por estrada entre os pontos de referência dos municípios e organiza os profissionais pela menor rota. Serão exibidos somente técnicos em até 300 km por estrada.</p>
                     <form id="formLocalizador" class="row g-3">
                         <div class="col-md-6">
                             <label for="cidadeCliente" class="form-label fw-semibold">Cidade do cliente</label>
@@ -667,6 +757,119 @@
                         <span class="text-muted small" id="contadorRetornos">Carregando dados...</span>
                     </div>
                 </div>
+
+            </div>
+
+            <!-- ========================================== -->
+            <!-- CALCULADORA DE PAGAMENTO DO TÉCNICO       -->
+            <!-- ========================================== -->
+            <div id="secao-calculadora" class="d-none">
+                <div class="card p-2 p-md-3 mb-2">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div>
+                            <h5 class="text-info mb-1"><i class="fas fa-calculator me-2"></i>Calculadora de pagamento do técnico</h5>
+                            <p class="text-muted small mb-0">Some reembolsos, deslocamento e mão de obra para chegar ao valor total.</p>
+                        </div>
+                        <button type="button" class="btn btn-outline-light btn-sm" onclick="limparCalculadora()"><i class="fas fa-eraser me-1"></i> Limpar calculadora</button>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-lg-5">
+                            <div class="border border-secondary rounded p-3 mb-3">
+                                <div class="calc-section-title rounded px-3 py-2 fw-bold mb-3"><i class="fas fa-receipt me-2"></i>Reembolsos</div>
+                                <div id="listaReembolsos">
+                                    <div class="calc-reembolso-row">
+                                        <select class="form-select form-select-sm reembolso-descricao" aria-label="Tipo de reembolso">
+                                            <option value="">Selecione o reembolso</option>
+                                            <option>Estacionamento</option><option>Pedágio</option><option>Alimentação</option><option>Hospedagem</option><option>Transporte / Aplicativo</option><option>Materiais / Peças</option><option>Outros</option>
+                                        </select>
+                                        <input type="number" min="0" step="0.01" class="form-control form-control-sm reembolso-valor" placeholder="R$ 0,00" aria-label="Valor do reembolso">
+                                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="removerReembolso(this)" title="Limpar campo"><i class="fas fa-times"></i></button>
+                                    </div>
+                                    <div class="calc-reembolso-row">
+                                        <select class="form-select form-select-sm reembolso-descricao" aria-label="Tipo de reembolso">
+                                            <option value="">Selecione o reembolso</option>
+                                            <option>Estacionamento</option><option>Pedágio</option><option>Alimentação</option><option>Hospedagem</option><option>Transporte / Aplicativo</option><option>Materiais / Peças</option><option>Outros</option>
+                                        </select>
+                                        <input type="number" min="0" step="0.01" class="form-control form-control-sm reembolso-valor" placeholder="R$ 0,00" aria-label="Valor do reembolso">
+                                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="removerReembolso(this)" title="Limpar campo"><i class="fas fa-times"></i></button>
+                                    </div>
+                                    <div class="calc-reembolso-row">
+                                        <select class="form-select form-select-sm reembolso-descricao" aria-label="Tipo de reembolso">
+                                            <option value="">Selecione o reembolso</option>
+                                            <option>Estacionamento</option><option>Pedágio</option><option>Alimentação</option><option>Hospedagem</option><option>Transporte / Aplicativo</option><option>Materiais / Peças</option><option>Outros</option>
+                                        </select>
+                                        <input type="number" min="0" step="0.01" class="form-control form-control-sm reembolso-valor" placeholder="R$ 0,00" aria-label="Valor do reembolso">
+                                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="removerReembolso(this)" title="Limpar campo"><i class="fas fa-times"></i></button>
+                                    </div>
+                                    <div class="calc-reembolso-row">
+                                        <select class="form-select form-select-sm reembolso-descricao" aria-label="Tipo de reembolso">
+                                            <option value="">Selecione o reembolso</option>
+                                            <option>Estacionamento</option><option>Pedágio</option><option>Alimentação</option><option>Hospedagem</option><option>Transporte / Aplicativo</option><option>Materiais / Peças</option><option>Outros</option>
+                                        </select>
+                                        <input type="number" min="0" step="0.01" class="form-control form-control-sm reembolso-valor" placeholder="R$ 0,00" aria-label="Valor do reembolso">
+                                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="removerReembolso(this)" title="Limpar campo"><i class="fas fa-times"></i></button>
+                                    </div>
+                                    <div class="calc-reembolso-row">
+                                        <select class="form-select form-select-sm reembolso-descricao" aria-label="Tipo de reembolso">
+                                            <option value="">Selecione o reembolso</option>
+                                            <option>Estacionamento</option><option>Pedágio</option><option>Alimentação</option><option>Hospedagem</option><option>Transporte / Aplicativo</option><option>Materiais / Peças</option><option>Outros</option>
+                                        </select>
+                                        <input type="number" min="0" step="0.01" class="form-control form-control-sm reembolso-valor" placeholder="R$ 0,00" aria-label="Valor do reembolso">
+                                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="removerReembolso(this)" title="Limpar campo"><i class="fas fa-times"></i></button>
+                                    </div>
+                                    <div class="calc-reembolso-row">
+                                        <select class="form-select form-select-sm reembolso-descricao" aria-label="Tipo de reembolso">
+                                            <option value="">Selecione o reembolso</option>
+                                            <option>Estacionamento</option><option>Pedágio</option><option>Alimentação</option><option>Hospedagem</option><option>Transporte / Aplicativo</option><option>Materiais / Peças</option><option>Outros</option>
+                                        </select>
+                                        <input type="number" min="0" step="0.01" class="form-control form-control-sm reembolso-valor" placeholder="R$ 0,00" aria-label="Valor do reembolso">
+                                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="removerReembolso(this)" title="Limpar campo"><i class="fas fa-times"></i></button>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-outline-primary btn-sm mt-2" onclick="adicionarReembolso()"><i class="fas fa-plus me-1"></i> Adicionar reembolso</button>
+                                <div class="d-flex justify-content-between align-items-center border-top border-secondary mt-3 pt-2">
+                                    <strong>Total de reembolsos</strong><strong id="totalReembolsos">R$ 0,00</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-7">
+                            <div class="border border-secondary rounded p-3">
+                                <div class="calc-section-title rounded px-3 py-2 fw-bold mb-3"><i class="fas fa-route me-2"></i>Deslocamento</div>
+                                <div class="calc-deslocamento-grid">
+                                    <div>
+                                        <label for="calcKmIda" class="form-label small">KM ida</label>
+                                        <input type="number" id="calcKmIda" class="form-control" min="0" step="0.1" value="0">
+                                    </div>
+                                    <div>
+                                        <label for="calcKmVolta" class="form-label small">KM volta</label>
+                                        <input type="number" id="calcKmVolta" class="form-control" min="0" step="0.1" value="0">
+                                    </div>
+                                    <div>
+                                        <label for="calcValorKm" class="form-label small">Valor por km (R$)</label>
+                                        <input type="number" id="calcValorKm" class="form-control" min="0" step="0.01" value="1.80">
+                                    </div>
+                                    <div>
+                                        <label class="form-label small">Total</label>
+                                        <div class="form-control bg-dark text-white d-flex align-items-center justify-content-center px-1"><strong id="totalDeslocamento">R$ 0,00</strong></div>
+                                    </div>
+                                </div>
+                                <div class="small text-muted mt-2">Distância total: <strong id="totalKmDeslocamento">0 km</strong></div>
+                            </div>
+                            <div class="border border-secondary rounded p-3 mt-3">
+                                <div class="calc-section-title rounded px-3 py-2 fw-bold mb-3"><i class="fas fa-tools me-2"></i>Mão de obra</div>
+                                <label for="calcMaoObra" class="form-label small mb-1">Valor do serviço (R$)</label>
+                                <input type="number" id="calcMaoObra" class="form-control" min="0" step="0.01" value="0">
+                                <div class="calc-total-geral-wrap">
+                                    <div class="d-flex justify-content-between align-items-center gap-2 calc-total rounded">
+                                        <strong>TOTAL GERAL</strong>
+                                        <strong id="calcTotalGeral">R$ 0,00</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-muted small mt-2 mb-0">Os cálculos são atualizados automaticamente. Esta calculadora é auxiliar e não altera os registros de Envios, Retornos ou o banco de dados.</p>
+                </div>
             </div>
         </div>
     </div>
@@ -803,7 +1006,7 @@
 
         window.trocarAba = function(aba) {
             abaAtual = aba;
-            ['tecnicos', 'envios', 'retornos', 'localizador'].forEach(nome => {
+            ['tecnicos', 'envios', 'retornos', 'localizador', 'calculadora'].forEach(nome => {
                 document.getElementById(`tab-${nome}`).classList.toggle('active', nome === aba);
                 document.getElementById(`secao-${nome}`).classList.toggle('d-none', nome !== aba);
             });
@@ -814,20 +1017,20 @@
         // ==========================================
         function iniciarEscutaFirebase() {
             onValue(ref(db, 'tecnicos'), (snapshot) => {
-                dadosTecnicos = (snapshot.val() || []).map(item => ({ ...item, fat: normalizarCodigoTexto(item.fat), envio: normalizarCodigoTexto(item.envio) }));
+                dadosTecnicos = (snapshot.val() || []).map(item => converterRegistroParaMaiusculas({ ...item, fat: normalizarCodigoTexto(item.fat), envio: normalizarCodigoTexto(item.envio) }));
                 atualizarDropdownEstados();
                 filtrarTecnicos();
             });
 
             onValue(ref(db, 'envios'), (snapshot) => {
-                dadosEnvios = (snapshot.val() || []).map(item => ({ ...item, rastreio: normalizarCodigoTexto(item.rastreio) }));
+                dadosEnvios = (snapshot.val() || []).map(item => converterRegistroParaMaiusculas({ ...item, rastreio: normalizarCodigoTexto(item.rastreio) }));
                 atualizarDropdownTecnicos('envios');
                 atualizarSelectOsEnvio();
                 filtrarEnvios();
             });
 
             onValue(ref(db, 'retornos'), (snapshot) => {
-                dadosRetornos = (snapshot.val() || []).map(item => ({ ...item, rastreio: normalizarCodigoTexto(item.rastreio) }));
+                dadosRetornos = (snapshot.val() || []).map(item => converterRegistroParaMaiusculas({ ...item, rastreio: normalizarCodigoTexto(item.rastreio) }));
                 atualizarDropdownTecnicos('retornos');
                 filtrarRetornos();
             });
@@ -835,8 +1038,8 @@
 
         function salvarNoFirebase(caminho, dados) {
             const dadosNormalizados = caminho === 'tecnicos'
-                ? dados.map(item => ({ ...item, fat: normalizarCodigoTexto(item.fat), envio: normalizarCodigoTexto(item.envio) }))
-                : dados.map(item => ({ ...item, rastreio: normalizarCodigoTexto(item.rastreio) }));
+                ? dados.map(item => converterRegistroParaMaiusculas({ ...item, fat: normalizarCodigoTexto(item.fat), envio: normalizarCodigoTexto(item.envio) }))
+                : dados.map(item => converterRegistroParaMaiusculas({ ...item, rastreio: normalizarCodigoTexto(item.rastreio) }));
             set(ref(db, caminho), dadosNormalizados).catch((err) => {
                 console.error(`Erro ao salvar em ${caminho}:`, err);
                 alert("Erro ao salvar na nuvem. Verifique sua conexão.");
@@ -865,10 +1068,10 @@
             try { return JSON.parse(localStorage.getItem('cacheGeoTecnicosBR') || '{}'); }
             catch (_) { return {}; }
         })();
-        const DISTANCIA_MAXIMA_LOCALIZADOR_KM = 350;
+        const DISTANCIA_MAXIMA_LOCALIZADOR_KM = 300;
         const URL_SERVICO_ROTAS_LOCALIZADOR = 'https://router.project-osrm.org/table/v1/driving/';
         const cacheRotasLocalizador = (() => {
-            try { return JSON.parse(localStorage.getItem('cacheRotasTecnicosBR_v1') || '{}'); }
+            try { return JSON.parse(localStorage.getItem('cacheRotasTecnicosBR_v2') || '{}'); }
             catch (_) { return {}; }
         })();
         // Base pública com coordenadas dos municípios brasileiros: uma única carga, sem geocodificar técnico por técnico.
@@ -1062,7 +1265,7 @@
                         cacheRotasLocalizador[item.cacheKey] = km;
                     }
                 });
-                try { localStorage.setItem('cacheRotasTecnicosBR_v1', JSON.stringify(cacheRotasLocalizador)); } catch (_) {}
+                try { localStorage.setItem('cacheRotasTecnicosBR_v2', JSON.stringify(cacheRotasLocalizador)); } catch (_) {}
                 if (aoConcluir) aoConcluir(Math.min(inicio + tamanhoLote, faltantes.length), faltantes.length);
                 if (inicio + tamanhoLote < faltantes.length) await new Promise(resolve => setTimeout(resolve, 1100));
             }
@@ -1073,7 +1276,10 @@
             return String(valor ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         }
 
-        function urlRotaGoogleMaps(origem, destino) {
+        function urlRotaGoogleMaps(origemPonto, destinoPonto) {
+            // Usa exatamente os mesmos pontos geográficos empregados na matriz rodoviária.
+            const origem = `${Number(origemPonto.lat)},${Number(origemPonto.lon)}`;
+            const destino = `${Number(destinoPonto.lat)},${Number(destinoPonto.lon)}`;
             return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origem)}&destination=${encodeURIComponent(destino)}&travelmode=driving`;
         }
 
@@ -1143,9 +1349,9 @@
                     const chave = chaveCidadeGeo(t.cidade, t.estado);
                     const distancia = distanciasPorCidade.get(chave);
                     if (!Number.isFinite(distancia)) return null;
-                    return { tecnico:t, distancia, mesmoEstado:true };
+                    return { tecnico:t, distancia, mesmoEstado:true, ponto:pontos[chave] };
                 }).filter(Boolean);
-                // O limite de 350 km é aplicado à distância da rota rodoviária.
+                // O limite de 300 km é aplicado à distância da rota rodoviária.
                 const dentroDoRaio = calculados.filter(x => x.distancia <= DISTANCIA_MAXIMA_LOCALIZADOR_KM);
                 const ordenados = dentroDoRaio.sort((a,b) => a.distancia-b.distancia);
 
@@ -1162,7 +1368,7 @@
                     resultados.innerHTML = ordenados.map((item, indice) => {
                         const t = item.tecnico;
                         const localDestino = `${t.cidade}, ${t.estado}, Brasil`;
-                        const rota = urlRotaGoogleMaps(origemTexto, localDestino);
+                        const rota = urlRotaGoogleMaps(origemPonto, item.ponto);
                         const classe = item.mesmoEstado ? 'estado-cliente' : '';
                         const selo = '<span class="badge bg-success">Mesmo estado do cliente</span>';
                         const telefone = t.tel && t.tel !== '-' ? `<a class="link-info text-decoration-none" href="tel:${String(t.tel).replace(/\D/g,'')}">${escaparHtmlLocalizador(t.tel)}</a>` : 'Telefone não informado';
@@ -1208,6 +1414,65 @@
             if (valor === undefined || valor === null || valor === '') return '-';
             return String(valor).trim().replace(/^R\$\s*/i, '') || '-';
         }
+
+
+        // Padronização geral: todos os campos textuais dos registros ficam em CAIXA ALTA.
+        function converterRegistroParaMaiusculas(registro) {
+            if (!registro || typeof registro !== 'object') return registro;
+            const convertido = {};
+            Object.keys(registro).forEach(chave => {
+                const valor = registro[chave];
+                convertido[chave] = typeof valor === 'string' ? valor.toLocaleUpperCase('pt-BR').trim() : valor;
+            });
+            return convertido;
+        }
+
+        // ID de técnico: Código de faturamento e/ou Empresa. Ignora pontos, barras,
+        // hífens e espaços para comparar, sem alterar o valor original exibido.
+        function normalizarIdTecnico(valor) {
+            return String(valor || '').toLocaleUpperCase('pt-BR').trim().replace(/[.\/\-\s]+/g, '');
+        }
+
+        function chavesIdentificacaoTecnico(item) {
+            const chaves = [];
+            const fat = normalizarIdTecnico(item && item.fat);
+            const empresa = normalizarIdTecnico(item && item.empresa);
+            if (fat && fat !== '-') chaves.push('FAT:' + fat);
+            if (empresa && empresa !== '-') chaves.push('EMP:' + empresa);
+            return chaves;
+        }
+
+        function encontrarDuplicidadeTecnico(novoItem, ignorarIndice = -1, lista = dadosTecnicos) {
+            const chavesNovas = chavesIdentificacaoTecnico(novoItem);
+            if (!chavesNovas.length) return -1;
+            return lista.findIndex((item, indice) => indice !== ignorarIndice &&
+                chavesIdentificacaoTecnico(item).some(chave => chavesNovas.includes(chave)));
+        }
+
+        function removerDuplicadosDaImportacaoTecnicos(lista) {
+            const resultado = [];
+            let duplicados = 0;
+            lista.forEach(item => {
+                if (encontrarDuplicidadeTecnico(item, -1, resultado) >= 0) duplicados++;
+                else resultado.push(converterRegistroParaMaiusculas(item));
+            });
+            return { lista: resultado, duplicados };
+        }
+
+        // Converte automaticamente campos de texto digitados, preservando senhas e e-mails.
+        document.addEventListener('input', function(evento) {
+            const campo = evento.target;
+            if (!campo || !campo.matches('input, textarea')) return;
+            const tipo = (campo.type || '').toLowerCase();
+            if (tipo === 'password' || tipo === 'email' || tipo === 'url' || tipo === 'file' || tipo === 'date' || tipo === 'time' || tipo === 'datetime-local') return;
+            const inicio = campo.selectionStart, fim = campo.selectionEnd;
+            const valor = campo.value;
+            const maiusculo = valor.toLocaleUpperCase('pt-BR');
+            if (valor !== maiusculo) {
+                campo.value = maiusculo;
+                try { campo.setSelectionRange(inicio, fim); } catch (_) {}
+            }
+        });
 
         function formatarCelulaExcel(val, isData = false) {
             if (val === undefined || val === null || String(val).trim() === '') return '-';
@@ -1345,14 +1610,20 @@
             const obj = {
                 nome: document.getElementById('novoNome').value.trim().toUpperCase(),
                 empresa: document.getElementById('novaEmpresa').value.trim().toUpperCase(),
-                banco: banco,
+                banco: banco.toLocaleUpperCase('pt-BR'),
                 tipo: padronizarTipo(document.getElementById('novoTipo').value, banco),
                 cidade: document.getElementById('novaCidade').value.trim().toUpperCase(),
                 estado: padronizarUF(document.getElementById('novoEstado').value),
                 fat: normalizarCodigoTexto(document.getElementById('novoFat').value),
                 envio: normalizarCodigoTexto(document.getElementById('novoEnvio').value),
-                tel: document.getElementById('novoTel').value.trim() || '-'
+                tel: document.getElementById('novoTel').value.trim().toLocaleUpperCase('pt-BR') || '-'
             };
+            const duplicadoIdx = encontrarDuplicidadeTecnico(obj, editIdx);
+            if (duplicadoIdx >= 0) {
+                const existente = dadosTecnicos[duplicadoIdx];
+                alert(`Cadastro não permitido: já existe um técnico com o mesmo Código de faturamento ou Empresa.\n\nEmpresa: ${existente.empresa || '-'}\nCódigo de faturamento: ${existente.fat || '-'}`);
+                return;
+            }
 
             if (editIdx >= 0) {
                 dadosTecnicos[editIdx] = obj;
@@ -1386,13 +1657,13 @@
                 lista.push({
                     nome: nome.toUpperCase(),
                     empresa: empresa.toUpperCase(),
-                    banco: banco,
+                    banco: banco.toLocaleUpperCase('pt-BR'),
                     tipo: padronizarTipo(formatarCelulaExcel(row[3]), banco),
                     cidade: formatarCelulaExcel(row[4]).toUpperCase(),
                     estado: padronizarUF(formatarCelulaExcel(row[5])),
                     fat: normalizarCodigoTexto(row[6]),
                     envio: normalizarCodigoTexto(row[7]),
-                    tel: formatarCelulaExcel(row[8])
+                    tel: formatarCelulaExcel(row[8]).toLocaleUpperCase('pt-BR')
                 });
             }
             return lista;
@@ -1407,10 +1678,12 @@
                 try {
                     const workbook = XLSX.read(new Uint8Array(evt.target.result), {type: 'array'});
                     const sheetName = workbook.SheetNames.find(n => normalizar(n).includes('TECNICO') || normalizar(n).includes('TÉCNICO') || normalizar(n).includes('CONTA')) || workbook.SheetNames[0];
-                    const lista = extrairListaTecnicos(workbook.Sheets[sheetName]);
+                    const listaBruta = extrairListaTecnicos(workbook.Sheets[sheetName]);
+                    const resultadoImportacao = removerDuplicadosDaImportacaoTecnicos(listaBruta);
+                    const lista = resultadoImportacao.lista;
                     if (lista.length > 0) {
                         salvarNoFirebase('tecnicos', lista);
-                        alert(`Sucesso! ${lista.length} técnicos importados da guia "${sheetName}".`);
+                        alert(`Sucesso! ${lista.length} técnicos importados da guia "${sheetName}".${resultadoImportacao.duplicados ? `\n${resultadoImportacao.duplicados} cadastro(s) duplicado(s) foram ignorados.` : ''}`);
                     } else {
                         alert("Nenhum técnico válido encontrado na planilha.");
                     }
@@ -1823,10 +2096,12 @@
 
                     const abaTec = workbook.SheetNames.find(n => normalizar(n).includes('TECNICO') || normalizar(n).includes('TÉCNICO') || normalizar(n).includes('CONTA'));
                     if (abaTec) {
-                        const listaTec = extrairListaTecnicos(workbook.Sheets[abaTec]);
+                        const listaTecBruta = extrairListaTecnicos(workbook.Sheets[abaTec]);
+                        const resultadoTec = removerDuplicadosDaImportacaoTecnicos(listaTecBruta);
+                        const listaTec = resultadoTec.lista;
                         if (listaTec.length > 0) {
                             salvarNoFirebase('tecnicos', listaTec);
-                            resumo.push(`• Técnicos (${abaTec}): ${listaTec.length} registros`);
+                            resumo.push(`• Técnicos (${abaTec}): ${listaTec.length} registros${resultadoTec.duplicados ? ` (${resultadoTec.duplicados} duplicados ignorados)` : ''}`);
                         }
                     }
 
@@ -1920,6 +2195,91 @@
             document.getElementById('chkRetOk').checked = true;
             filtrarRetornos();
         });
+
+        // ==========================================
+        // CALCULADORA DE PAGAMENTO DO TÉCNICO
+        // ==========================================
+        const moedaBRL = valor => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(valor) || 0);
+
+        window.adicionarReembolso = function() {
+            const linha = document.createElement('div');
+            linha.className = 'calc-reembolso-row';
+            linha.innerHTML = `
+                <select class="form-select form-select-sm reembolso-descricao" aria-label="Tipo de reembolso">
+                    <option value="">Selecione o reembolso</option>
+                    <option>Estacionamento</option>
+                    <option>Pedágio</option>
+                    <option>Alimentação</option>
+                    <option>Hospedagem</option>
+                    <option>Transporte / Aplicativo</option>
+                    
+                    <option>Materiais / Peças</option>
+                    <option>Outros</option>
+                </select>
+                <input type="number" min="0" step="0.01" class="form-control form-control-sm reembolso-valor" placeholder="R$ 0,00" aria-label="Valor do reembolso">
+                <button type="button" class="btn btn-outline-danger btn-sm" onclick="removerReembolso(this)" title="Remover"><i class="fas fa-times"></i></button>`;
+            document.getElementById('listaReembolsos').appendChild(linha);
+            linha.querySelector('.reembolso-valor').addEventListener('input', atualizarCalculadora);
+            atualizarCalculadora();
+        };
+
+        window.removerReembolso = function(botao) {
+            const linha = botao.closest('.calc-reembolso-row');
+            const linhas = [...document.querySelectorAll('#listaReembolsos .calc-reembolso-row')];
+            const indice = linhas.indexOf(linha);
+            // Os seis campos iniciais permanecem fixos; o X apenas limpa seus valores.
+            if (indice < 6) {
+                linha.querySelector('.reembolso-descricao').value = '';
+                linha.querySelector('.reembolso-valor').value = '';
+            } else {
+                linha.remove();
+            }
+            atualizarCalculadora();
+        };
+
+        function atualizarCalculadora() {
+            const totalReembolsos = [...document.querySelectorAll('.reembolso-valor')]
+                .reduce((soma, campo) => soma + Math.max(0, Number(campo.value) || 0), 0);
+            const kmIda = Math.max(0, Number(document.getElementById('calcKmIda').value) || 0);
+            const kmVolta = Math.max(0, Number(document.getElementById('calcKmVolta').value) || 0);
+            const totalKm = kmIda + kmVolta;
+            const valorKm = Math.max(0, Number(document.getElementById('calcValorKm').value) || 0);
+            const deslocamento = totalKm * valorKm;
+            const maoObra = Math.max(0, Number(document.getElementById('calcMaoObra').value) || 0);
+            document.getElementById('totalReembolsos').textContent = moedaBRL(totalReembolsos);
+            document.getElementById('totalKmDeslocamento').textContent = totalKm.toLocaleString('pt-BR') + ' km';
+            document.getElementById('totalDeslocamento').textContent = moedaBRL(deslocamento);
+            document.getElementById('calcTotalGeral').textContent = moedaBRL(totalReembolsos + deslocamento + maoObra);
+        }
+
+        window.limparCalculadora = function() {
+            const lista = document.getElementById('listaReembolsos');
+            lista.innerHTML = '';
+            for (let i = 0; i < 6; i++) {
+                const linha = document.createElement('div');
+                linha.className = 'calc-reembolso-row';
+                linha.innerHTML = `
+                    <select class="form-select form-select-sm reembolso-descricao" aria-label="Tipo de reembolso">
+                        <option value="">Selecione o reembolso</option><option>Estacionamento</option><option>Pedágio</option><option>Alimentação</option><option>Hospedagem</option><option>Transporte / Aplicativo</option><option>Materiais / Peças</option><option>Outros</option>
+                    </select>
+                    <input type="number" min="0" step="0.01" class="form-control form-control-sm reembolso-valor" placeholder="R$ 0,00" aria-label="Valor do reembolso">
+                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="removerReembolso(this)" title="Limpar campo"><i class="fas fa-times"></i></button>`;
+                lista.appendChild(linha);
+            }
+            document.getElementById('calcKmIda').value = 0;
+            document.getElementById('calcKmVolta').value = 0;
+            document.getElementById('calcValorKm').value = 1.80;
+            document.getElementById('calcMaoObra').value = 0;
+            document.querySelectorAll('.reembolso-valor').forEach(campo => campo.addEventListener('input', atualizarCalculadora));
+            atualizarCalculadora();
+        };
+
+        ['calcKmIda', 'calcKmVolta', 'calcValorKm', 'calcMaoObra'].forEach(id => {
+            document.getElementById(id).addEventListener('input', atualizarCalculadora);
+        });
+        document.querySelectorAll('.reembolso-valor').forEach(campo => campo.addEventListener('input', atualizarCalculadora));
+        atualizarCalculadora();
+
     </script>
 </body>
 </html>
