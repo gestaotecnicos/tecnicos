@@ -1791,7 +1791,7 @@
                 const fnToggle = `alternarStatusChegou('${tipo}', ${idx})`;
                 const tdAcoes = isAdmin 
                     ? `<td class="text-nowrap">
-                         <button class="btn btn-outline-success btn-sm me-1" onclick="${fnToggle}" title="Alternar OK / Pendente"><i class="fas fa-check"></i></button>
+                         <button class="btn btn-outline-success btn-sm me-1" onclick="${fnToggle}" title="Avançar status: NÃO → SIM → OK"><i class="fas fa-check"></i></button>
                          <button class="btn btn-outline-primary btn-sm me-1" onclick="${fnEdit}" title="Editar"><i class="fas fa-edit"></i></button>
                          <button class="btn btn-outline-danger btn-sm" onclick="removerItem('${tipo}', ${idx})" title="Excluir"><i class="fas fa-trash-alt"></i></button>
                        </td>`
@@ -1826,10 +1826,11 @@
             if (!isAdmin) return;
             const lista = tipo === 'envios' ? dadosEnvios : dadosRetornos;
             const atual = normalizar(lista[idx].chegou);
+            // Fluxo do retorno: NÃO (aguardando peça) -> SIM (peça chegou) -> OK (SAC informado)
             let proximo = 'NAO';
-            if (atual === 'SIM') proximo = 'NAO';
-            else if (atual === 'NAO' || atual === 'NÃO') proximo = 'OK';
-            else proximo = 'SIM';
+            if (atual === 'NAO' || atual === 'NÃO') proximo = 'SIM';
+            else if (atual === 'SIM') proximo = 'OK';
+            else proximo = 'NAO';
             lista[idx].chegou = proximo;
             salvarNoFirebase(tipo, lista);
         };
@@ -1916,18 +1917,20 @@
                 dadosEnvios.unshift(obj);
                 if (gerarRetorno) {
                     const objRetorno = {
-                        dataPed: obj.dataPed,
+                        // Campos próprios do acompanhamento do retorno começam pendentes (?).
+                        // A data/pedido/rastreio/previsão do envio não devem ser copiados.
+                        dataPed: '?',
                         tecnico: obj.tecnico,
                         dtForno: obj.dtForno,
                         nf: obj.nf,
                         modelo: obj.modelo,
-                        pedido: '-',
+                        pedido: '?',
                         os: obj.os,
                         cliente: obj.cliente,
                         pecas: obj.pecas,
                         rastreio: '?',
                         previsao: '?',
-                        chegou: 'SIM'
+                        chegou: 'NAO'
                     };
                     dadosRetornos.unshift(objRetorno);
                     salvarNoFirebase('retornos', dadosRetornos);
