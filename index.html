@@ -78,9 +78,13 @@
         }
 
         .localizador-card { border: 1px solid #495057; border-radius: 10px; background: #292929; }
-        .resultado-tecnico { border: 1px solid #495057; border-left: 4px solid #0d6efd; border-radius: 8px; background: #303030; padding: 14px; }
+        .resultado-tecnico { border: 1px solid #64748b; border-left: 4px solid #0d6efd; border-radius: 8px; background: #303a46; padding: 14px; color: #f8fafc; }
         .resultado-tecnico.estado-cliente { border-left-color: #198754; }
-        .resultado-distancia { font-size: 1.15rem; font-weight: 700; color: #7db5ff; }
+        .resultado-tecnico .tecnico-nome { color: #ffffff !important; font-weight: 800; }
+        .resultado-tecnico .tecnico-identificacao { color: #dbeafe !important; font-size: .9rem; font-weight: 600; margin-top: .2rem; }
+        .resultado-tecnico .tecnico-empresa { color: #e2e8f0 !important; }
+        .resultado-tecnico .tecnico-codigo-fat { color: #fde68a !important; font-weight: 700; }
+        .resultado-distancia { font-size: 1.15rem; font-weight: 700; color: #93c5fd; }
         #statusLocalizador { min-height: 24px; }
 
         /* Ajuste compacto dos painéis de Envios e Retornos */
@@ -520,6 +524,34 @@
                     </div>
                 </div>
 
+
+                <!-- Relatórios de Envios -->
+                <div class="card p-3 mb-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div>
+                            <h6 class="text-info fw-bold mb-1"><i class="fas fa-file-alt me-2"></i>Relatórios de Envios</h6>
+                            <div class="small text-light">Gere um relatório dos registros conforme os filtros atuais e o período informado.</div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-outline-info btn-sm" onclick="gerarRelatorioLogistica('envios','imprimir')"><i class="fas fa-print me-1"></i> Gerar relatório / PDF</button>
+                            <button type="button" class="btn btn-outline-success btn-sm" onclick="gerarRelatorioLogistica('envios','excel')"><i class="fas fa-file-excel me-1"></i> Exportar Excel</button>
+                        </div>
+                    </div>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-sm-4 col-md-3">
+                            <label class="form-label small mb-1" for="relEnvInicio">Data inicial</label>
+                            <input type="date" class="form-control form-control-sm" id="relEnvInicio">
+                        </div>
+                        <div class="col-sm-4 col-md-3">
+                            <label class="form-label small mb-1" for="relEnvFim">Data final</label>
+                            <input type="date" class="form-control form-control-sm" id="relEnvFim">
+                        </div>
+                        <div class="col-sm-4 col-md-3">
+                            <button type="button" class="btn btn-outline-light btn-sm w-100" onclick="limparPeriodoRelatorio('Env')"><i class="fas fa-eraser me-1"></i> Limpar período</button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Filtros Envios -->
                 <div class="card p-3 mb-4">
                     <div class="row g-3">
@@ -689,6 +721,34 @@
                                     <button type="button" id="btnCancelarRet" class="btn btn-secondary btn-sm d-none" onclick="cancelarEdicaoRet()"><i class="fas fa-times me-1"></i> Cancelar</button>
                                 </div>
                             </form>
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- Relatórios de Retornos -->
+                <div class="card p-3 mb-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div>
+                            <h6 class="text-info fw-bold mb-1"><i class="fas fa-file-alt me-2"></i>Relatórios de Retornos</h6>
+                            <div class="small text-light">Gere um relatório dos registros conforme os filtros atuais e o período informado.</div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-outline-info btn-sm" onclick="gerarRelatorioLogistica('retornos','imprimir')"><i class="fas fa-print me-1"></i> Gerar relatório / PDF</button>
+                            <button type="button" class="btn btn-outline-success btn-sm" onclick="gerarRelatorioLogistica('retornos','excel')"><i class="fas fa-file-excel me-1"></i> Exportar Excel</button>
+                        </div>
+                    </div>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-sm-4 col-md-3">
+                            <label class="form-label small mb-1" for="relRetInicio">Data inicial</label>
+                            <input type="date" class="form-control form-control-sm" id="relRetInicio">
+                        </div>
+                        <div class="col-sm-4 col-md-3">
+                            <label class="form-label small mb-1" for="relRetFim">Data final</label>
+                            <input type="date" class="form-control form-control-sm" id="relRetFim">
+                        </div>
+                        <div class="col-sm-4 col-md-3">
+                            <button type="button" class="btn btn-outline-light btn-sm w-100" onclick="limparPeriodoRelatorio('Ret')"><i class="fas fa-eraser me-1"></i> Limpar período</button>
                         </div>
                     </div>
                 </div>
@@ -893,6 +953,7 @@
         let isAdmin = false;
         let modalAdmin = null;
         let abaAtual = 'tecnicos';
+        document.getElementById('filterTipo').value = 'PJ';
 
         // ==========================================
         // AUTENTICAÇÃO E INICIALIZAÇÃO
@@ -1372,7 +1433,9 @@
                         const classe = item.mesmoEstado ? 'estado-cliente' : '';
                         const selo = '<span class="badge bg-success">Mesmo estado do cliente</span>';
                         const telefone = t.tel && t.tel !== '-' ? `<a class="link-info text-decoration-none" href="tel:${String(t.tel).replace(/\D/g,'')}">${escaparHtmlLocalizador(t.tel)}</a>` : 'Telefone não informado';
-                        return `<article class="resultado-tecnico ${classe}"><div class="d-flex flex-wrap justify-content-between align-items-start gap-2"><div><div class="fw-bold">${indice+1}. ${escaparHtmlLocalizador(t.nome)}</div><div class="small text-muted">${escaparHtmlLocalizador(t.empresa || '')}</div></div><div class="resultado-distancia">${item.distancia.toFixed(1).replace('.', ',')} km</div></div><div class="my-2">${selo}</div><div class="small mb-2"><i class="fas fa-map-marker-alt text-danger me-1"></i>${escaparHtmlLocalizador(localDestino)} <span class="mx-2">•</span> ${telefone}</div><a class="btn btn-outline-primary btn-sm" href="${rota}" target="_blank" rel="noopener noreferrer"><i class="fas fa-route me-1"></i>Abrir rota no Google Maps</a></article>`;
+                        const tipoFiscal = normalizar(t.tipo) === 'PF' ? 'CPF' : 'CNPJ';
+                        const codigoFat = t.fat && t.fat !== '-' ? ` <span class="tecnico-codigo-fat">• Cód. faturamento: ${escaparHtmlLocalizador(t.fat)}</span>` : ' <span class="tecnico-codigo-fat">• Cód. faturamento não informado</span>';
+                        return `<article class="resultado-tecnico ${classe}"><div class="d-flex flex-wrap justify-content-between align-items-start gap-2"><div><div class="tecnico-nome">${indice+1}. ${escaparHtmlLocalizador(t.nome)}</div><div class="tecnico-identificacao">${tipoFiscal}${codigoFat}</div><div class="small tecnico-empresa">${escaparHtmlLocalizador(t.empresa || '')}</div></div><div class="resultado-distancia">${item.distancia.toFixed(1).replace('.', ',')} km</div></div><div class="my-2">${selo}</div><div class="small mb-2"><i class="fas fa-map-marker-alt text-danger me-1"></i>${escaparHtmlLocalizador(localDestino)} <span class="mx-2">•</span> ${telefone}</div><a class="btn btn-outline-primary btn-sm" href="${rota}" target="_blank" rel="noopener noreferrer"><i class="fas fa-route me-1"></i>Abrir rota no Google Maps</a></article>`;
                     }).join('');
                 }
                 const ignorados = tecnicosValidos.length - calculados.length;
@@ -1739,6 +1802,124 @@
                 document.getElementById('retCliente').value = env.cliente !== '-' ? env.cliente : '';
                 document.getElementById('retPecas').value = env.pecas !== '-' ? env.pecas : '';
             }
+        };
+
+
+        // ==========================================
+        // RELATÓRIOS DE ENVIOS E RETORNOS
+        // Os relatórios respeitam os filtros da tela e o período informado.
+        // ==========================================
+        function converterDataRelatorio(valor) {
+            const texto = String(valor || '').trim();
+            if (!texto || texto === '-' || texto === '?') return null;
+            let m = texto.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+            if (m) {
+                let ano = Number(m[3]);
+                if (ano < 100) ano += ano >= 70 ? 1900 : 2000;
+                const data = new Date(ano, Number(m[2]) - 1, Number(m[1]));
+                return Number.isNaN(data.getTime()) ? null : data;
+            }
+            m = texto.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+            return null;
+        }
+
+        function obterRegistrosRelatorio(tipo) {
+            const isEnvio = tipo === 'envios';
+            const lista = isEnvio ? dadosEnvios : dadosRetornos;
+            const termo = document.getElementById(isEnvio ? 'searchEnvio' : 'searchRetorno').value.toLowerCase().trim();
+            const tecSel = document.getElementById(isEnvio ? 'filterEnvTecnico' : 'filterRetTecnico').value;
+            const prefixo = isEnvio ? 'chkEnv' : 'chkRet';
+            const inicioValor = document.getElementById(isEnvio ? 'relEnvInicio' : 'relRetInicio').value;
+            const fimValor = document.getElementById(isEnvio ? 'relEnvFim' : 'relRetFim').value;
+            const inicio = inicioValor ? new Date(inicioValor + 'T00:00:00') : null;
+            const fim = fimValor ? new Date(fimValor + 'T23:59:59') : null;
+            const statusPermitidos = [];
+            if (document.getElementById(`${prefixo}Sim`).checked) statusPermitidos.push('SIM');
+            if (document.getElementById(`${prefixo}Nao`).checked) statusPermitidos.push('NAO', 'NÃO');
+            if (document.getElementById(`${prefixo}Ok`).checked) statusPermitidos.push('OK');
+
+            return lista.filter(item => {
+                const matchTexto = (item.os || '').toLowerCase().includes(termo) ||
+                    (item.cliente || '').toLowerCase().includes(termo) ||
+                    (item.tecnico || '').toLowerCase().includes(termo) ||
+                    (item.pecas || '').toLowerCase().includes(termo) ||
+                    (item.rastreio || '').toLowerCase().includes(termo) ||
+                    (item.nf || '').toLowerCase().includes(termo);
+                const matchTec = tecSel === '' || item.tecnico === tecSel;
+                const statusItem = normalizar(item.chegou) || 'SIM';
+                const matchStatus = statusPermitidos.includes(statusItem);
+                const dataItem = converterDataRelatorio(item.dataPed);
+                const matchInicio = !inicio || (dataItem && dataItem >= inicio);
+                const matchFim = !fim || (dataItem && dataItem <= fim);
+                return matchTexto && matchTec && matchStatus && matchInicio && matchFim;
+            });
+        }
+
+        function escaparTextoRelatorio(valor) {
+            return String(valor ?? '-').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        window.limparPeriodoRelatorio = function(prefixo) {
+            document.getElementById(`rel${prefixo}Inicio`).value = '';
+            document.getElementById(`rel${prefixo}Fim`).value = '';
+        };
+
+        window.gerarRelatorioLogistica = function(tipo, formato) {
+            const nome = tipo === 'envios' ? 'Envios' : 'Retornos';
+            const registros = obterRegistrosRelatorio(tipo);
+            if (!registros.length) {
+                alert(`Nenhum registro de ${nome.toLowerCase()} corresponde aos filtros e ao período selecionados.`);
+                return;
+            }
+            const inicio = document.getElementById(tipo === 'envios' ? 'relEnvInicio' : 'relRetInicio').value;
+            const fim = document.getElementById(tipo === 'envios' ? 'relEnvFim' : 'relRetFim').value;
+            const resumoStatus = registros.reduce((acc, item) => {
+                const st = normalizar(item.chegou) || 'SIM';
+                acc[st] = (acc[st] || 0) + 1;
+                return acc;
+            }, {});
+            const colunas = [
+                ['DATA', 'dataPed'], ['TÉCNICO', 'tecnico'], ['DT FORNO', 'dtForno'],
+                ['NF', 'nf'], ['MODELO', 'modelo'], ['PEDIDO', 'pedido'], ['O.S.', 'os'],
+                ['CLIENTE', 'cliente'], ['PEÇAS', 'pecas'], ['RASTREIO', 'rastreio'],
+                ['PREVISÃO', 'previsao'], ['CHEGOU', 'chegou']
+            ];
+
+            if (formato === 'excel') {
+                const wb = XLSX.utils.book_new();
+                const dados = registros.map(item => Object.fromEntries(colunas.map(([titulo, chave]) => [titulo, item[chave] || '-'])));
+                const ws = XLSX.utils.json_to_sheet(dados);
+                ws['!cols'] = colunas.map(([titulo]) => ({wch: Math.max(12, titulo.length + 3)}));
+                XLSX.utils.book_append_sheet(wb, ws, nome);
+                XLSX.writeFile(wb, `Relatorio_${nome}_${new Date().toISOString().slice(0,10)}.xlsx`);
+                return;
+            }
+
+            const periodo = (inicio || fim)
+                ? `Período: ${inicio ? new Date(inicio + 'T00:00:00').toLocaleDateString('pt-BR') : 'início não definido'} até ${fim ? new Date(fim + 'T00:00:00').toLocaleDateString('pt-BR') : 'data final não definida'}`
+                : 'Período: todos os registros';
+            const cabecalho = colunas.map(([titulo]) => `<th>${escaparTextoRelatorio(titulo)}</th>`).join('');
+            const linhas = registros.map(item => `<tr>${colunas.map(([, chave]) => `<td>${escaparTextoRelatorio(item[chave])}</td>`).join('')}</tr>`).join('');
+            const statusResumo = Object.entries(resumoStatus).map(([st, qtd]) => `${st}: ${qtd}`).join(' | ');
+            const janela = window.open('', '_blank');
+            if (!janela) {
+                alert('O navegador bloqueou a janela do relatório. Permita pop-ups para este sistema e tente novamente.');
+                return;
+            }
+            janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório de ${nome}</title><style>
+                body{font-family:Arial,sans-serif;color:#111;margin:24px}h1{font-size:21px;margin-bottom:5px}
+                .meta{font-size:12px;margin:4px 0 14px}.resumo{font-weight:bold;margin:12px 0}
+                table{border-collapse:collapse;width:100%;font-size:10px}th,td{border:1px solid #777;padding:5px;text-align:left;vertical-align:top}
+                th{background:#e9ecef}tr:nth-child(even){background:#f7f7f7}
+                @media print{body{margin:10mm}.no-print{display:none}}
+            </style></head><body><div class="no-print" style="text-align:right;margin-bottom:12px"><button onclick="window.print()">Imprimir / Salvar em PDF</button></div>
+            <h1>Relatório de ${nome}</h1><div class="meta">${periodo}</div>
+            <div class="meta">Gerado em: ${new Date().toLocaleString('pt-BR')}</div>
+            <div class="resumo">Total de registros: ${registros.length} &nbsp; | &nbsp; ${escaparTextoRelatorio(statusResumo)}</div>
+            <table><thead><tr>${cabecalho}</tr></thead><tbody>${linhas}</tbody></table>
+            <script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script></body></html>`);
+            janela.document.close();
         };
 
         function renderizarTabelaLogistica(tipo) {
