@@ -218,6 +218,33 @@
         </div>
     </div>
 
+    <!-- Central de Backup e Restauração -->
+    <div class="modal fade" id="modalBackup" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content bg-dark text-light border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title"><i class="fas fa-database me-2 text-info"></i>Backup e Restauração</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-light mb-2">Backup automático diário às <strong>21h</strong>, enquanto o sistema estiver aberto e conectado. As cópias ficam no Firebase, em uma área separada dos registros operacionais.</p>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button class="btn btn-info btn-sm fw-semibold" onclick="criarBackupManual()"><i class="fas fa-save me-1"></i> Fazer backup agora</button>
+                        <button class="btn btn-outline-light btn-sm" onclick="atualizarListaBackups()"><i class="fas fa-sync me-1"></i> Atualizar lista</button>
+                    </div>
+                    <div id="statusBackup" class="small text-info mb-2" aria-live="polite">Carregando backups...</div>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-striped table-sm align-middle mb-0">
+                            <thead><tr><th>Data e hora</th><th>Técnicos</th><th>Envios</th><th>Retornos</th><th class="text-end">Ações</th></tr></thead>
+                            <tbody id="listaBackups"><tr><td colspan="5" class="text-center text-muted">Nenhum backup carregado.</td></tr></tbody>
+                        </table>
+                    </div>
+                    <p class="small text-warning mt-3 mb-0">A restauração substitui os três conjuntos de registros. Antes dela, o sistema cria automaticamente um backup de segurança do estado atual.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="conteudoSistema" class="d-none">
         <!-- Barra Superior -->
         <nav class="navbar navbar-dark shadow-sm mb-3">
@@ -235,6 +262,9 @@
                     <input type="file" id="inputPlanilhaCompleta" accept=".xlsx, .xls" class="d-none" onchange="processarPlanilhaCompleta(event)">
                     <button id="btnExportarGeral" class="btn btn-light btn-sm fw-semibold text-primary" onclick="exportarPlanilhaCompleta()">
                         <i class="fas fa-file-export me-1"></i> Baixar Planilha (.xlsx)
+                    </button>
+                    <button class="btn btn-outline-light btn-sm fw-semibold" onclick="abrirCentralBackup()">
+                        <i class="fas fa-database me-1"></i> Backup / Restauração
                     </button>
                 </div>
             </div>
@@ -937,7 +967,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+        import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
         // Senhas do sistema
         const SENHA_ACESSO = "1307"; 
@@ -966,6 +996,7 @@
             const firebaseConfig = {
                 apiKey: "AIzaSyC2LafGVK50k7uMmNPz7Hw9X9Ozhtoozk",
                 authDomain: "sistematecnicos-e1e6e.firebaseapp.com",
+                databaseURL: "https://sistematecnicos-e1e6e-default-rtdb.firebaseio.com/",
                 projectId: "sistematecnicos-e1e6e",
                 storageBucket: "sistematecnicos-e1e6e.appspot.com",
                 messagingSenderId: "990062939383",
@@ -973,9 +1004,10 @@
             };
 
             const app = initializeApp(firebaseConfig);
-            db = getDatabase(app);
+            db = getDatabase(app, firebaseConfig.databaseURL);
             iniciarEscutaFirebase();
             iniciarControleInatividade();
+            iniciarAgendamentoBackup();
         }
 
         // A sessionStorage mantém o login durante F5, mas é descartada ao fechar a aba.
@@ -1077,24 +1109,35 @@
         // FIREBASE REALTIME DATABASE
         // ==========================================
         function iniciarEscutaFirebase() {
+            const aoFalharLeitura = (erro) => {
+                console.error('Falha ao ler dados do Firebase:', erro);
+                alert(`Não foi possível carregar os dados da nuvem (${erro.code || erro.message || 'erro desconhecido'}). Confira as regras de leitura do Realtime Database e a conexão.`);
+            };
+
             onValue(ref(db, 'tecnicos'), (snapshot) => {
-                dadosTecnicos = (snapshot.val() || []).map(item => converterRegistroParaMaiusculas({ ...item, fat: normalizarCodigoTexto(item.fat), envio: normalizarCodigoTexto(item.envio) }));
+                const valor = snapshot.val();
+                dadosTecnicos = valor ? (Array.isArray(valor) ? valor : Object.values(valor)).map(item => converterRegistroParaMaiusculas({ ...item, fat: normalizarCodigoTexto(item.fat), envio: normalizarCodigoTexto(item.envio) })) : [];
+                dadosFirebaseCarregados.tecnicos = true;
                 atualizarDropdownEstados();
                 filtrarTecnicos();
-            });
+            }, aoFalharLeitura);
 
             onValue(ref(db, 'envios'), (snapshot) => {
-                dadosEnvios = (snapshot.val() || []).map(item => converterRegistroParaMaiusculas({ ...item, rastreio: normalizarCodigoTexto(item.rastreio) }));
+                const valor = snapshot.val();
+                dadosEnvios = valor ? (Array.isArray(valor) ? valor : Object.values(valor)).map(item => converterRegistroParaMaiusculas({ ...item, rastreio: normalizarCodigoTexto(item.rastreio) })) : [];
+                dadosFirebaseCarregados.envios = true;
                 atualizarDropdownTecnicos('envios');
                 atualizarSelectOsEnvio();
                 filtrarEnvios();
-            });
+            }, aoFalharLeitura);
 
             onValue(ref(db, 'retornos'), (snapshot) => {
-                dadosRetornos = (snapshot.val() || []).map(item => converterRegistroParaMaiusculas({ ...item, rastreio: normalizarCodigoTexto(item.rastreio) }));
+                const valor = snapshot.val();
+                dadosRetornos = valor ? (Array.isArray(valor) ? valor : Object.values(valor)).map(item => converterRegistroParaMaiusculas({ ...item, rastreio: normalizarCodigoTexto(item.rastreio) })) : [];
+                dadosFirebaseCarregados.retornos = true;
                 atualizarDropdownTecnicos('retornos');
                 filtrarRetornos();
-            });
+            }, aoFalharLeitura);
         }
 
         function salvarNoFirebase(caminho, dados) {
@@ -1103,7 +1146,7 @@
                 : dados.map(item => converterRegistroParaMaiusculas({ ...item, rastreio: normalizarCodigoTexto(item.rastreio) }));
             set(ref(db, caminho), dadosNormalizados).catch((err) => {
                 console.error(`Erro ao salvar em ${caminho}:`, err);
-                alert("Erro ao salvar na nuvem. Verifique sua conexão.");
+                alert(`Erro ao salvar na nuvem (${err.code || err.message || 'erro desconhecido'}). Verifique as regras de gravação do Realtime Database e sua conexão.`);
             });
         }
 
@@ -1114,6 +1157,170 @@
                 salvarNoFirebase(caminho, []);
             }
         };
+
+        // ==========================================
+        // BACKUP AUTOMÁTICO E RESTAURAÇÃO
+        // ==========================================
+        const CHAVE_ULTIMO_BACKUP_LOCAL = 'sistemaTecnicosUltimoBackupData_v1';
+        let modalBackup = null;
+        let timerVerificarBackup = null;
+        let backupEmAndamento = false;
+        let dadosFirebaseCarregados = { tecnicos: false, envios: false, retornos: false };
+
+        function dataLocalBackup() {
+            const agora = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${agora.getFullYear()}-${pad(agora.getMonth()+1)}-${pad(agora.getDate())}`;
+        }
+
+        function chaveDataHoraBackup() {
+            const agora = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${dataLocalBackup()}_${pad(agora.getHours())}${pad(agora.getMinutes())}${pad(agora.getSeconds())}`;
+        }
+
+        function montarSnapshotBackup(tipo = 'automatico') {
+            return {
+                versao: 1,
+                criadoEm: new Date().toISOString(),
+                tipo,
+                tecnicos: dadosTecnicos || [],
+                envios: dadosEnvios || [],
+                retornos: dadosRetornos || []
+            };
+        }
+
+        async function gravarBackup(tipo = 'automatico') {
+            if (!db || backupEmAndamento) return false;
+            if (!Object.values(dadosFirebaseCarregados).every(Boolean)) {
+                const status = document.getElementById('statusBackup');
+                if (status) status.textContent = 'Aguardando o carregamento completo dos dados do Firebase para fazer uma cópia íntegra.';
+                return false;
+            }
+            backupEmAndamento = true;
+            try {
+                const snapshot = montarSnapshotBackup(tipo);
+                const chave = chaveDataHoraBackup();
+                await set(ref(db, `_backups/${chave}`), snapshot);
+                if (tipo === 'automatico') {
+                    try { localStorage.setItem(CHAVE_ULTIMO_BACKUP_LOCAL, dataLocalBackup()); } catch (_) {}
+                }
+                const status = document.getElementById('statusBackup');
+                if (status) status.textContent = `Backup ${tipo} concluído em ${new Date().toLocaleString('pt-BR')}.`;
+                if (document.getElementById('modalBackup')?.classList.contains('show')) await atualizarListaBackups();
+                return true;
+            } catch (erro) {
+                console.error('Falha ao criar backup:', erro);
+                const status = document.getElementById('statusBackup');
+                if (status) status.textContent = `Não foi possível criar o backup: ${erro.message || erro}`;
+                return false;
+            } finally {
+                backupEmAndamento = false;
+            }
+        }
+
+        async function verificarBackupDiario() {
+            if (!db || sessionStorage.getItem(CHAVE_SESSAO_ACESSO) !== 'sim') return;
+            const agora = new Date();
+            if (agora.getHours() < 21) return;
+            let ultimaData = '';
+            try { ultimaData = localStorage.getItem(CHAVE_ULTIMO_BACKUP_LOCAL) || ''; } catch (_) {}
+            if (ultimaData === dataLocalBackup()) return;
+            // Confere a cópia no banco também, evitando repetição após recarregar a página.
+            try {
+                const todosBackups = await get(ref(db, '_backups'));
+                const listaBackups = todosBackups.val() || {};
+                const prefixoHoje = `${dataLocalBackup()}_`;
+                if (Object.keys(listaBackups).some(chave => chave.startsWith(prefixoHoje) && listaBackups[chave]?.tipo === 'automatico')) {
+                    try { localStorage.setItem(CHAVE_ULTIMO_BACKUP_LOCAL, dataLocalBackup()); } catch (_) {}
+                    return;
+                }
+            } catch (erro) { console.warn('Não foi possível conferir backup anterior:', erro); }
+            await gravarBackup('automatico');
+        }
+
+        function iniciarAgendamentoBackup() {
+            if (timerVerificarBackup) clearInterval(timerVerificarBackup);
+            verificarBackupDiario();
+            timerVerificarBackup = setInterval(verificarBackupDiario, 30000);
+        }
+
+        window.abrirCentralBackup = async function() {
+            if (!modalBackup) modalBackup = new bootstrap.Modal(document.getElementById('modalBackup'));
+            modalBackup.show();
+            await atualizarListaBackups();
+        };
+
+        window.criarBackupManual = async function() {
+            const ok = await gravarBackup('manual');
+            if (ok) alert('Backup criado com sucesso.');
+            else alert('Não foi possível criar o backup. Confira a conexão e as permissões do Firebase.');
+        };
+
+        window.atualizarListaBackups = async function() {
+            const corpo = document.getElementById('listaBackups');
+            const status = document.getElementById('statusBackup');
+            if (!db || !corpo) return;
+            corpo.innerHTML = '<tr><td colspan="5" class="text-center">Consultando backups...</td></tr>';
+            try {
+                const snap = await get(ref(db, '_backups'));
+                const dados = snap.val() || {};
+                const itens = Object.entries(dados).filter(([k,v]) => v && typeof v === 'object' && Array.isArray(v.tecnicos) && Array.isArray(v.envios) && Array.isArray(v.retornos)).sort((a,b) => b[0].localeCompare(a[0]));
+                if (!itens.length) {
+                    corpo.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Nenhum backup disponível ainda.</td></tr>';
+                    status.textContent = 'O backup automático será realizado às 21h.';
+                    return;
+                }
+                corpo.innerHTML = '';
+                itens.forEach(([chave, item]) => {
+                    const tr = document.createElement('tr');
+                    const data = item.criadoEm ? new Date(item.criadoEm).toLocaleString('pt-BR') : chave;
+                    const tdData = document.createElement('td'); tdData.textContent = data;
+                    tr.appendChild(tdData);
+                    [item.tecnicos.length, item.envios.length, item.retornos.length].forEach(n => { const td=document.createElement('td'); td.textContent=n; tr.appendChild(td); });
+                    const tdAcoes = document.createElement('td'); tdAcoes.className='text-end text-nowrap';
+                    const btnBaixar = document.createElement('button'); btnBaixar.className='btn btn-outline-info btn-sm me-1'; btnBaixar.textContent='Baixar'; btnBaixar.onclick=()=>baixarBackup(chave,item);
+                    const btnRestaurar = document.createElement('button'); btnRestaurar.className='btn btn-outline-warning btn-sm'; btnRestaurar.textContent='Restaurar'; btnRestaurar.onclick=()=>restaurarBackup(chave,item);
+                    tdAcoes.append(btnBaixar,btnRestaurar); tr.appendChild(tdAcoes); corpo.appendChild(tr);
+                });
+                status.textContent = `${itens.length} backup(s) encontrado(s).`;
+            } catch (erro) {
+                console.error('Erro ao listar backups:', erro);
+                corpo.innerHTML = '<tr><td colspan="5" class="text-center text-danger">Erro ao consultar os backups.</td></tr>';
+                status.textContent = `Falha ao consultar backups: ${erro.message || erro}`;
+            }
+        };
+
+        function baixarBackup(chave, item) {
+            const blob = new Blob([JSON.stringify(item, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `backup_${chave}.json`;
+            document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        }
+
+        async function restaurarBackup(chave, item) {
+            if (!isAdmin) { alert('Para restaurar um backup, desbloqueie primeiro o Modo Administrador.'); return; }
+            if (!confirm(`Restaurar o backup de ${item.criadoEm ? new Date(item.criadoEm).toLocaleString('pt-BR') : chave}?
+
+Isso substituirá Técnicos, Envios e Retornos. Antes, será criado um backup de segurança dos dados atuais.`)) return;
+            const status = document.getElementById('statusBackup');
+            try {
+                status.textContent = 'Criando backup de segurança dos dados atuais...';
+                const seguranca = montarSnapshotBackup('seguranca-antes-restauracao');
+                await set(ref(db, `_backups/${chaveDataHoraBackup()}_seguranca`), seguranca);
+                status.textContent = 'Restaurando registros...';
+                await set(ref(db, 'tecnicos'), item.tecnicos);
+                await set(ref(db, 'envios'), item.envios);
+                await set(ref(db, 'retornos'), item.retornos);
+                status.textContent = 'Restauração concluída. Os dados serão atualizados na tela.';
+                await atualizarListaBackups();
+                alert('Restauração concluída com sucesso.');
+            } catch (erro) {
+                console.error('Falha na restauração:', erro);
+                status.textContent = `A restauração não foi concluída integralmente: ${erro.message || erro}. Verifique os dados antes de continuar.`;
+                alert('Ocorreu um erro durante a restauração. Confira o status e os registros no sistema.');
+            }
+        }
 
         function renderizarTudo() {
             filtrarTecnicos();
