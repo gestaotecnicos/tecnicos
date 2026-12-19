@@ -172,6 +172,9 @@
             #abasSistema { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem !important; }
             #abasSistema .nav-link { min-height: 34px; padding: .28rem .2rem; font-size: .78rem; }
         }
+        .modal-backdrop.show { opacity: .72; }
+        #modalBackup .modal-dialog { max-width: 900px; }
+        #modalBackup .modal-body { max-height: 78vh; overflow-y: auto; }
     </style>
 </head>
 <body>
@@ -218,33 +221,6 @@
         </div>
     </div>
 
-    <!-- Central de Backup e Restauração -->
-    <div class="modal fade" id="modalBackup" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content bg-dark text-light border-secondary">
-                <div class="modal-header border-secondary">
-                    <h5 class="modal-title"><i class="fas fa-database me-2 text-info"></i>Backup e Restauração</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
-                </div>
-                <div class="modal-body">
-                    <p class="small text-light mb-2">Backup automático diário às <strong>21h</strong>, enquanto o sistema estiver aberto e conectado. As cópias ficam no Firebase, em uma área separada dos registros operacionais.</p>
-                    <div class="d-flex flex-wrap gap-2 mb-3">
-                        <button class="btn btn-info btn-sm fw-semibold" onclick="criarBackupManual()"><i class="fas fa-save me-1"></i> Fazer backup agora</button>
-                        <button class="btn btn-outline-light btn-sm" onclick="atualizarListaBackups()"><i class="fas fa-sync me-1"></i> Atualizar lista</button>
-                    </div>
-                    <div id="statusBackup" class="small text-info mb-2" aria-live="polite">Carregando backups...</div>
-                    <div class="table-responsive">
-                        <table class="table table-dark table-striped table-sm align-middle mb-0">
-                            <thead><tr><th>Data e hora</th><th>Técnicos</th><th>Envios</th><th>Retornos</th><th class="text-end">Ações</th></tr></thead>
-                            <tbody id="listaBackups"><tr><td colspan="5" class="text-center text-muted">Nenhum backup carregado.</td></tr></tbody>
-                        </table>
-                    </div>
-                    <p class="small text-warning mt-3 mb-0">A restauração substitui os três conjuntos de registros. Antes dela, o sistema cria automaticamente um backup de segurança do estado atual.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <div id="conteudoSistema" class="d-none">
         <!-- Barra Superior -->
         <nav class="navbar navbar-dark shadow-sm mb-3">
@@ -263,7 +239,7 @@
                     <button id="btnExportarGeral" class="btn btn-light btn-sm fw-semibold text-primary" onclick="exportarPlanilhaCompleta()">
                         <i class="fas fa-file-export me-1"></i> Baixar Planilha (.xlsx)
                     </button>
-                    <button class="btn btn-outline-light btn-sm fw-semibold" onclick="abrirCentralBackup()">
+                    <button id="btnAbrirBackup" class="btn btn-outline-light btn-sm fw-semibold" onclick="abrirCentralBackup()">
                         <i class="fas fa-database me-1"></i> Backup / Restauração
                     </button>
                 </div>
@@ -529,8 +505,8 @@
                                 </div>
                                 <div class="col-12 col-md-3">
                                     <select id="envChegou" class="form-select form-select-sm" title="Status">
+                                        <option value="NAO" selected>NÃO</option>
                                         <option value="SIM">SIM</option>
-                                        <option value="NAO">NÃO</option>
                                         <option value="OK">OK</option>
                                     </select>
                                     <div class="form-text text-info" style="font-size: 0.72rem;">Status (SIM / NÃO / OK)</div>
@@ -738,8 +714,8 @@
                                 </div>
                                 <div class="col-12 col-md-3">
                                     <select id="retChegou" class="form-select form-select-sm">
+                                        <option value="NAO" selected>NÃO</option>
                                         <option value="SIM">SIM</option>
-                                        <option value="NAO">NÃO</option>
                                         <option value="OK">OK</option>
                                     </select>
                                     <div class="form-text text-info" style="font-size: 0.72rem;">Status (SIM / NÃO / OK)</div>
@@ -961,13 +937,41 @@
                     <p class="text-muted small mt-2 mb-0">Os cálculos são atualizados automaticamente. Esta calculadora é auxiliar e não altera os registros de Envios, Retornos ou o banco de dados.</p>
                 </div>
             </div>
+
+            <!-- CENTRAL DE BACKUP E RESTAURAÇÃO: modal no padrão do layout original -->
+            <div id="modalBackup" class="modal fade" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-xl">
+                    <div class="modal-content bg-dark text-light border-secondary">
+                        <div class="modal-header border-secondary">
+                            <h5 class="modal-title"><i class="fas fa-database me-2 text-info"></i>Backup e Restauração</h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                        </div>
+                        <div class="modal-body" id="secao-backup">
+                            <p class="small mb-3">Backup automático diário às 21h, enquanto o sistema estiver aberto e conectado. As cópias ficam no Firebase, em uma área separada dos registros operacionais.</p>
+                            <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+                                <button type="button" class="btn btn-info btn-sm fw-semibold" id="btnBackupAgora" onclick="fazerBackupManual()"><i class="fas fa-save me-1"></i>Fazer backup agora</button>
+                                <button type="button" class="btn btn-outline-light btn-sm" id="btnAtualizarBackups" onclick="atualizarListaBackups()"><i class="fas fa-sync-alt me-1"></i>Atualizar lista</button>
+                                <span id="statusBackup" class="small ms-1" role="status" aria-live="polite">Carregando histórico de backups...</span>
+                            </div>
+                            <div class="small text-info mb-2" id="contadorBackups">Carregando backups...</div>
+                            <div class="table-responsive">
+                                <table class="table table-dark table-striped table-hover table-sm align-middle mb-0">
+                                    <thead><tr><th>Data e hora</th><th>Técnicos</th><th>Envios</th><th>Retornos</th><th class="text-end">Ações</th></tr></thead>
+                                    <tbody id="tbodyBackups"><tr><td colspan="5" class="text-center text-muted py-3">Nenhum backup encontrado.</td></tr></tbody>
+                                </table>
+                            </div>
+                            <p class="small mt-3 mb-0" style="color:#f2cf62">A restauração substitui os três conjuntos de registros. Antes dela, o sistema cria automaticamente um backup de segurança do estado atual.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+        import { getDatabase, ref, set, onValue, push, update, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
         // Senhas do sistema
         const SENHA_ACESSO = "1307"; 
@@ -980,6 +984,10 @@
         let dadosTecnicos = [];
         let dadosEnvios = [];
         let dadosRetornos = [];
+        let backupsDisponiveis = [];
+        let backupsCarregados = false;
+        let backupAutomaticoEmAndamento = false;
+        let temporizadorBackup = null;
         let isAdmin = false;
         let modalAdmin = null;
         let abaAtual = 'tecnicos';
@@ -1006,8 +1014,8 @@
             const app = initializeApp(firebaseConfig);
             db = getDatabase(app, firebaseConfig.databaseURL);
             iniciarEscutaFirebase();
-            iniciarControleInatividade();
             iniciarAgendamentoBackup();
+            iniciarControleInatividade();
         }
 
         // A sessionStorage mantém o login durante F5, mas é descartada ao fechar a aba.
@@ -1105,6 +1113,14 @@
             });
         };
 
+        window.abrirCentralBackup = function() {
+            if (!isAdmin) {
+                alert('Desbloqueie o Modo Administrador para acessar Backup / Restauração.');
+                return;
+            }
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('modalBackup')).show();
+        };
+
         // ==========================================
         // FIREBASE REALTIME DATABASE
         // ==========================================
@@ -1117,7 +1133,6 @@
             onValue(ref(db, 'tecnicos'), (snapshot) => {
                 const valor = snapshot.val();
                 dadosTecnicos = valor ? (Array.isArray(valor) ? valor : Object.values(valor)).map(item => converterRegistroParaMaiusculas({ ...item, fat: normalizarCodigoTexto(item.fat), envio: normalizarCodigoTexto(item.envio) })) : [];
-                dadosFirebaseCarregados.tecnicos = true;
                 atualizarDropdownEstados();
                 filtrarTecnicos();
             }, aoFalharLeitura);
@@ -1125,7 +1140,6 @@
             onValue(ref(db, 'envios'), (snapshot) => {
                 const valor = snapshot.val();
                 dadosEnvios = valor ? (Array.isArray(valor) ? valor : Object.values(valor)).map(item => converterRegistroParaMaiusculas({ ...item, rastreio: normalizarCodigoTexto(item.rastreio) })) : [];
-                dadosFirebaseCarregados.envios = true;
                 atualizarDropdownTecnicos('envios');
                 atualizarSelectOsEnvio();
                 filtrarEnvios();
@@ -1134,9 +1148,16 @@
             onValue(ref(db, 'retornos'), (snapshot) => {
                 const valor = snapshot.val();
                 dadosRetornos = valor ? (Array.isArray(valor) ? valor : Object.values(valor)).map(item => converterRegistroParaMaiusculas({ ...item, rastreio: normalizarCodigoTexto(item.rastreio) })) : [];
-                dadosFirebaseCarregados.retornos = true;
                 atualizarDropdownTecnicos('retornos');
                 filtrarRetornos();
+            }, aoFalharLeitura);
+
+            onValue(ref(db, 'backups'), (snapshot) => {
+                const valor = snapshot.val() || {};
+                backupsDisponiveis = Object.entries(valor).map(([id, backup]) => ({ id, ...backup }))
+                    .sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0));
+                backupsCarregados = true;
+                renderizarListaBackups();
             }, aoFalharLeitura);
         }
 
@@ -1157,170 +1178,6 @@
                 salvarNoFirebase(caminho, []);
             }
         };
-
-        // ==========================================
-        // BACKUP AUTOMÁTICO E RESTAURAÇÃO
-        // ==========================================
-        const CHAVE_ULTIMO_BACKUP_LOCAL = 'sistemaTecnicosUltimoBackupData_v1';
-        let modalBackup = null;
-        let timerVerificarBackup = null;
-        let backupEmAndamento = false;
-        let dadosFirebaseCarregados = { tecnicos: false, envios: false, retornos: false };
-
-        function dataLocalBackup() {
-            const agora = new Date();
-            const pad = n => String(n).padStart(2, '0');
-            return `${agora.getFullYear()}-${pad(agora.getMonth()+1)}-${pad(agora.getDate())}`;
-        }
-
-        function chaveDataHoraBackup() {
-            const agora = new Date();
-            const pad = n => String(n).padStart(2, '0');
-            return `${dataLocalBackup()}_${pad(agora.getHours())}${pad(agora.getMinutes())}${pad(agora.getSeconds())}`;
-        }
-
-        function montarSnapshotBackup(tipo = 'automatico') {
-            return {
-                versao: 1,
-                criadoEm: new Date().toISOString(),
-                tipo,
-                tecnicos: dadosTecnicos || [],
-                envios: dadosEnvios || [],
-                retornos: dadosRetornos || []
-            };
-        }
-
-        async function gravarBackup(tipo = 'automatico') {
-            if (!db || backupEmAndamento) return false;
-            if (!Object.values(dadosFirebaseCarregados).every(Boolean)) {
-                const status = document.getElementById('statusBackup');
-                if (status) status.textContent = 'Aguardando o carregamento completo dos dados do Firebase para fazer uma cópia íntegra.';
-                return false;
-            }
-            backupEmAndamento = true;
-            try {
-                const snapshot = montarSnapshotBackup(tipo);
-                const chave = chaveDataHoraBackup();
-                await set(ref(db, `_backups/${chave}`), snapshot);
-                if (tipo === 'automatico') {
-                    try { localStorage.setItem(CHAVE_ULTIMO_BACKUP_LOCAL, dataLocalBackup()); } catch (_) {}
-                }
-                const status = document.getElementById('statusBackup');
-                if (status) status.textContent = `Backup ${tipo} concluído em ${new Date().toLocaleString('pt-BR')}.`;
-                if (document.getElementById('modalBackup')?.classList.contains('show')) await atualizarListaBackups();
-                return true;
-            } catch (erro) {
-                console.error('Falha ao criar backup:', erro);
-                const status = document.getElementById('statusBackup');
-                if (status) status.textContent = `Não foi possível criar o backup: ${erro.message || erro}`;
-                return false;
-            } finally {
-                backupEmAndamento = false;
-            }
-        }
-
-        async function verificarBackupDiario() {
-            if (!db || sessionStorage.getItem(CHAVE_SESSAO_ACESSO) !== 'sim') return;
-            const agora = new Date();
-            if (agora.getHours() < 21) return;
-            let ultimaData = '';
-            try { ultimaData = localStorage.getItem(CHAVE_ULTIMO_BACKUP_LOCAL) || ''; } catch (_) {}
-            if (ultimaData === dataLocalBackup()) return;
-            // Confere a cópia no banco também, evitando repetição após recarregar a página.
-            try {
-                const todosBackups = await get(ref(db, '_backups'));
-                const listaBackups = todosBackups.val() || {};
-                const prefixoHoje = `${dataLocalBackup()}_`;
-                if (Object.keys(listaBackups).some(chave => chave.startsWith(prefixoHoje) && listaBackups[chave]?.tipo === 'automatico')) {
-                    try { localStorage.setItem(CHAVE_ULTIMO_BACKUP_LOCAL, dataLocalBackup()); } catch (_) {}
-                    return;
-                }
-            } catch (erro) { console.warn('Não foi possível conferir backup anterior:', erro); }
-            await gravarBackup('automatico');
-        }
-
-        function iniciarAgendamentoBackup() {
-            if (timerVerificarBackup) clearInterval(timerVerificarBackup);
-            verificarBackupDiario();
-            timerVerificarBackup = setInterval(verificarBackupDiario, 30000);
-        }
-
-        window.abrirCentralBackup = async function() {
-            if (!modalBackup) modalBackup = new bootstrap.Modal(document.getElementById('modalBackup'));
-            modalBackup.show();
-            await atualizarListaBackups();
-        };
-
-        window.criarBackupManual = async function() {
-            const ok = await gravarBackup('manual');
-            if (ok) alert('Backup criado com sucesso.');
-            else alert('Não foi possível criar o backup. Confira a conexão e as permissões do Firebase.');
-        };
-
-        window.atualizarListaBackups = async function() {
-            const corpo = document.getElementById('listaBackups');
-            const status = document.getElementById('statusBackup');
-            if (!db || !corpo) return;
-            corpo.innerHTML = '<tr><td colspan="5" class="text-center">Consultando backups...</td></tr>';
-            try {
-                const snap = await get(ref(db, '_backups'));
-                const dados = snap.val() || {};
-                const itens = Object.entries(dados).filter(([k,v]) => v && typeof v === 'object' && Array.isArray(v.tecnicos) && Array.isArray(v.envios) && Array.isArray(v.retornos)).sort((a,b) => b[0].localeCompare(a[0]));
-                if (!itens.length) {
-                    corpo.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Nenhum backup disponível ainda.</td></tr>';
-                    status.textContent = 'O backup automático será realizado às 21h.';
-                    return;
-                }
-                corpo.innerHTML = '';
-                itens.forEach(([chave, item]) => {
-                    const tr = document.createElement('tr');
-                    const data = item.criadoEm ? new Date(item.criadoEm).toLocaleString('pt-BR') : chave;
-                    const tdData = document.createElement('td'); tdData.textContent = data;
-                    tr.appendChild(tdData);
-                    [item.tecnicos.length, item.envios.length, item.retornos.length].forEach(n => { const td=document.createElement('td'); td.textContent=n; tr.appendChild(td); });
-                    const tdAcoes = document.createElement('td'); tdAcoes.className='text-end text-nowrap';
-                    const btnBaixar = document.createElement('button'); btnBaixar.className='btn btn-outline-info btn-sm me-1'; btnBaixar.textContent='Baixar'; btnBaixar.onclick=()=>baixarBackup(chave,item);
-                    const btnRestaurar = document.createElement('button'); btnRestaurar.className='btn btn-outline-warning btn-sm'; btnRestaurar.textContent='Restaurar'; btnRestaurar.onclick=()=>restaurarBackup(chave,item);
-                    tdAcoes.append(btnBaixar,btnRestaurar); tr.appendChild(tdAcoes); corpo.appendChild(tr);
-                });
-                status.textContent = `${itens.length} backup(s) encontrado(s).`;
-            } catch (erro) {
-                console.error('Erro ao listar backups:', erro);
-                corpo.innerHTML = '<tr><td colspan="5" class="text-center text-danger">Erro ao consultar os backups.</td></tr>';
-                status.textContent = `Falha ao consultar backups: ${erro.message || erro}`;
-            }
-        };
-
-        function baixarBackup(chave, item) {
-            const blob = new Blob([JSON.stringify(item, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a'); a.href = url; a.download = `backup_${chave}.json`;
-            document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-        }
-
-        async function restaurarBackup(chave, item) {
-            if (!isAdmin) { alert('Para restaurar um backup, desbloqueie primeiro o Modo Administrador.'); return; }
-            if (!confirm(`Restaurar o backup de ${item.criadoEm ? new Date(item.criadoEm).toLocaleString('pt-BR') : chave}?
-
-Isso substituirá Técnicos, Envios e Retornos. Antes, será criado um backup de segurança dos dados atuais.`)) return;
-            const status = document.getElementById('statusBackup');
-            try {
-                status.textContent = 'Criando backup de segurança dos dados atuais...';
-                const seguranca = montarSnapshotBackup('seguranca-antes-restauracao');
-                await set(ref(db, `_backups/${chaveDataHoraBackup()}_seguranca`), seguranca);
-                status.textContent = 'Restaurando registros...';
-                await set(ref(db, 'tecnicos'), item.tecnicos);
-                await set(ref(db, 'envios'), item.envios);
-                await set(ref(db, 'retornos'), item.retornos);
-                status.textContent = 'Restauração concluída. Os dados serão atualizados na tela.';
-                await atualizarListaBackups();
-                alert('Restauração concluída com sucesso.');
-            } catch (erro) {
-                console.error('Falha na restauração:', erro);
-                status.textContent = `A restauração não foi concluída integralmente: ${erro.message || erro}. Verifique os dados antes de continuar.`;
-                alert('Ocorreu um erro durante a restauração. Confira o status e os registros no sistema.');
-            }
-        }
 
         function renderizarTudo() {
             filtrarTecnicos();
@@ -1641,7 +1498,7 @@ Isso substituirá Técnicos, Envios e Retornos. Antes, será criado um backup de
                         const selo = '<span class="badge bg-success">Mesmo estado do cliente</span>';
                         const telefone = t.tel && t.tel !== '-' ? `<a class="link-info text-decoration-none" href="tel:${String(t.tel).replace(/\D/g,'')}">${escaparHtmlLocalizador(t.tel)}</a>` : 'Telefone não informado';
                         const tipoFiscal = normalizar(t.tipo) === 'PF' ? 'CPF' : 'CNPJ';
-                        const codigoFat = t.fat && t.fat !== '-' ? ` <span class="tecnico-codigo-fat">• Cód. faturamento: ${escaparHtmlLocalizador(t.fat)}</span>` : ' <span class="tecnico-codigo-fat">• Cód. faturamento não informado</span>';
+                        const codigoFat = t.fat && t.fat !== '-' ? ` <span class="tecnico-codigo-fat">• Cód: ${escaparHtmlLocalizador(t.fat)}</span>` : ' <span class="tecnico-codigo-fat">• Cód: não informado</span>';
                         return `<article class="resultado-tecnico ${classe}"><div class="d-flex flex-wrap justify-content-between align-items-start gap-2"><div><div class="tecnico-nome">${indice+1}. ${escaparHtmlLocalizador(t.nome)}</div><div class="tecnico-identificacao">${tipoFiscal}${codigoFat}</div><div class="small tecnico-empresa">${escaparHtmlLocalizador(t.empresa || '')}</div></div><div class="resultado-distancia">${item.distancia.toFixed(1).replace('.', ',')} km</div></div><div class="my-2">${selo}</div><div class="small mb-2"><i class="fas fa-map-marker-alt text-danger me-1"></i>${escaparHtmlLocalizador(localDestino)} <span class="mx-2">•</span> ${telefone}</div><a class="btn btn-outline-primary btn-sm" href="${rota}" target="_blank" rel="noopener noreferrer"><i class="fas fa-route me-1"></i>Abrir rota no Google Maps</a></article>`;
                     }).join('');
                 }
@@ -2120,7 +1977,10 @@ Isso substituirá Técnicos, Envios e Retornos. Antes, será criado um backup de
                 table{border-collapse:collapse;width:100%;font-size:10px}th,td{border:1px solid #777;padding:5px;text-align:left;vertical-align:top}
                 th{background:#e9ecef}tr:nth-child(even){background:#f7f7f7}
                 @media print{body{margin:10mm}.no-print{display:none}}
-            </style></head><body><div class="no-print" style="text-align:right;margin-bottom:12px"><button onclick="window.print()">Imprimir / Salvar em PDF</button></div>
+                .modal-backdrop.show { opacity: .72; }
+        #modalBackup .modal-dialog { max-width: 900px; }
+        #modalBackup .modal-body { max-height: 78vh; overflow-y: auto; }
+    </style></head><body><div class="no-print" style="text-align:right;margin-bottom:12px"><button onclick="window.print()">Imprimir / Salvar em PDF</button></div>
             <h1>Relatório de ${nome}</h1><div class="meta">${periodo}</div>
             <div class="meta">Gerado em: ${new Date().toLocaleString('pt-BR')}</div>
             <div class="resumo">Total de registros: ${registros.length} &nbsp; | &nbsp; ${escaparTextoRelatorio(statusResumo)}</div>
@@ -2393,6 +2253,178 @@ Isso substituirá Técnicos, Envios e Retornos. Antes, será criado um backup de
             salvarNoFirebase('retornos', dadosRetornos);
         });
 
+        // ==========================================
+        // MÓDULO: BACKUP E RESTAURAÇÃO
+        // ==========================================
+        function dataHoraBackup(timestamp) {
+            const data = new Date(timestamp);
+            return {
+                data: data.toLocaleDateString('pt-BR'),
+                hora: data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+            };
+        }
+
+        function obterDadosParaBackup() {
+            return {
+                tecnicos: JSON.parse(JSON.stringify(dadosTecnicos || [])),
+                envios: JSON.parse(JSON.stringify(dadosEnvios || [])),
+                retornos: JSON.parse(JSON.stringify(dadosRetornos || []))
+            };
+        }
+
+        async function criarBackup(tipo) {
+            if (!db) throw new Error('O banco de dados ainda não está conectado.');
+            const criadoEm = Date.now();
+            const dia = new Date(criadoEm).toLocaleDateString('en-CA');
+            const horario = new Date(criadoEm).toLocaleTimeString('pt-BR', { hour12: false }).replace(/:/g, '');
+            const nome = `backup_${dia}_${horario}.json`;
+            const registro = {
+                nome,
+                tipo,
+                criadoEm,
+                dataDia: dia,
+                dados: obterDadosParaBackup()
+            };
+            const novoBackupRef = push(ref(db, 'backups'));
+            await set(novoBackupRef, registro);
+            return { id: novoBackupRef.key, ...registro };
+        }
+
+        window.fazerBackupManual = async function() {
+            if (!isAdmin) { alert('Desbloqueie o Modo Administrador para fazer backup.'); return; }
+            const botao = document.getElementById('btnBackupAgora');
+            botao.disabled = true;
+            document.getElementById('statusBackup').textContent = 'Criando backup manual...';
+            try {
+                const backup = await criarBackup('Manual');
+                document.getElementById('statusBackup').textContent = `Backup criado com sucesso: ${backup.nome}`;
+            } catch (erro) {
+                console.error('Erro ao criar backup:', erro);
+                document.getElementById('statusBackup').textContent = `Não foi possível criar o backup: ${erro.message || erro}`;
+                alert('Falha ao criar backup. Confira a conexão e as permissões do Firebase.');
+            } finally {
+                botao.disabled = false;
+            }
+        };
+
+        function renderizarListaBackups() {
+            const corpo = document.getElementById('tbodyBackups');
+            if (!corpo) return;
+            document.getElementById('contadorBackups').textContent = `${backupsDisponiveis.length} backup(s) encontrado(s).`;
+            if (!backupsDisponiveis.length) {
+                corpo.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Nenhum backup encontrado.</td></tr>';
+                return;
+            }
+            corpo.innerHTML = backupsDisponiveis.map(backup => {
+                const dh = dataHoraBackup(backup.criadoEm || 0);
+                const dados = backup.dados || {};
+                const qtd = lista => Array.isArray(lista) ? lista.length : (lista && typeof lista === 'object' ? Object.keys(lista).length : 0);
+                return `<tr>
+                    <td class="text-nowrap">${dh.data}, ${dh.hora}</td>
+                    <td>${qtd(dados.tecnicos)}</td>
+                    <td>${qtd(dados.envios)}</td>
+                    <td>${qtd(dados.retornos)}</td>
+                    <td class="text-end text-nowrap">
+                        <button class="btn btn-outline-info btn-sm me-1" onclick="baixarBackup('${backup.id}')" title="Baixar backup">Baixar</button>
+                        <button class="btn btn-outline-warning btn-sm" onclick="restaurarBackup('${backup.id}')" title="Restaurar backup">Restaurar</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        window.atualizarListaBackups = async function() {
+            if (!isAdmin) { alert('Desbloqueie o Modo Administrador para atualizar a lista.'); return; }
+            const botao = document.getElementById('btnAtualizarBackups');
+            if (botao) botao.disabled = true;
+            const status = document.getElementById('statusBackup');
+            if (status) status.textContent = 'Atualizando lista...';
+            try {
+                if (!db) throw new Error('O banco de dados ainda não está conectado.');
+                const snapshot = await get(ref(db, 'backups'));
+                const valor = snapshot.val() || {};
+                backupsDisponiveis = Object.entries(valor).map(([id, backup]) => ({ id, ...backup }))
+                    .sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0));
+                backupsCarregados = true;
+                renderizarListaBackups();
+                if (status) status.textContent = 'Lista atualizada.';
+            } catch (erro) {
+                console.error('Erro ao atualizar backups:', erro);
+                if (status) status.textContent = 'Não foi possível atualizar a lista. Verifique a conexão.';
+            } finally {
+                if (botao) botao.disabled = false;
+            }
+        };
+
+                window.baixarBackup = function(id) {
+            if (!isAdmin) return;
+            const backup = backupsDisponiveis.find(item => item.id === id);
+            if (!backup || !backup.dados) { alert('Não foi possível localizar os dados deste backup.'); return; }
+            const arquivo = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(arquivo);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = backup.nome || 'backup_sistema.json';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        };
+
+        window.restaurarBackup = async function(id) {
+            if (!isAdmin) return;
+            const backup = backupsDisponiveis.find(item => item.id === id);
+            const dados = backup && backup.dados;
+            if (!dados || !Array.isArray(dados.tecnicos) || !Array.isArray(dados.envios) || !Array.isArray(dados.retornos)) {
+                alert('Este backup está incompleto ou em formato inválido. Nenhum dado foi alterado.');
+                return;
+            }
+            const dh = dataHoraBackup(backup.criadoEm || 0);
+            if (!confirm(`Restaurar o backup de ${dh.data} às ${dh.hora}?\n\nAntes da restauração, será criada uma cópia de segurança dos dados atuais. Esta ação substituirá os registros atuais de Técnicos, Envios e Retornos.`)) return;
+            const status = document.getElementById('statusBackup');
+            status.textContent = 'Criando cópia de segurança antes da restauração...';
+            try {
+                await criarBackup('Segurança');
+                status.textContent = 'Restaurando os dados selecionados...';
+                await update(ref(db), {
+                    tecnicos: dados.tecnicos,
+                    envios: dados.envios,
+                    retornos: dados.retornos
+                });
+                status.textContent = `Restauração concluída com sucesso (${dh.data} às ${dh.hora}).`;
+                alert('Backup restaurado com sucesso.');
+            } catch (erro) {
+                console.error('Erro ao restaurar backup:', erro);
+                status.textContent = `Falha na restauração: ${erro.message || erro}`;
+                alert('Não foi possível concluir a restauração. Confira a conexão e as permissões do Firebase.');
+            }
+        };
+
+        function iniciarAgendamentoBackup() {
+            if (temporizadorBackup) clearInterval(temporizadorBackup);
+            const verificar = async () => {
+                if (!db || !backupsCarregados || backupAutomaticoEmAndamento) return;
+                const agora = new Date();
+                if (agora.getHours() < 21) return;
+                const dia = agora.toLocaleDateString('en-CA');
+                const jaExiste = backupsDisponiveis.some(item => item.tipo === 'Automático' && item.dataDia === dia);
+                if (jaExiste) return;
+                backupAutomaticoEmAndamento = true;
+                try {
+                    const backup = await criarBackup('Automático');
+                    const status = document.getElementById('statusBackup');
+                    if (status) status.textContent = `Backup automático das 21h criado: ${backup.nome}`;
+                } catch (erro) {
+                    console.error('Falha no backup automático:', erro);
+                    const status = document.getElementById('statusBackup');
+                    if (status) status.textContent = 'O backup automático não foi concluído. Verifique a conexão com o Firebase.';
+                } finally {
+                    backupAutomaticoEmAndamento = false;
+                }
+            };
+            verificar();
+            temporizadorBackup = setInterval(verificar, 60000);
+        }
+
         // Importação de Planilhas de Envio e Retorno (Colunas A até L)
         function extrairListaLogistica(worksheet) {
             const rows = XLSX.utils.sheet_to_json(worksheet, {header: 1, defval: '', raw: false});
@@ -2428,7 +2460,7 @@ Isso substituirá Técnicos, Envios e Retornos. Antes, será criado um backup de
                     pecas: formatarCelulaExcel(row[8]).toUpperCase(),
                     rastreio: formatarCelulaExcel(row[9]).toUpperCase(),
                     previsao: formatarCelulaExcel(row[10], true).toUpperCase(),
-                    chegou: formatarCelulaExcel(row[11]) === '-' ? 'SIM' : formatarCelulaExcel(row[11]).toUpperCase()
+                    chegou: formatarCelulaExcel(row[11]) === '-' ? 'NAO' : formatarCelulaExcel(row[11]).toUpperCase()
                 });
             }
             return lista;
