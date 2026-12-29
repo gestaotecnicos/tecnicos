@@ -2558,9 +2558,26 @@
             const pecas=linhas.map(l=>({id:push(ref(db,'estoqueTecnicosTestes')).key,nome:l.querySelector('.nome-peca-est').value.trim(),quantidade:Number(l.querySelector('.qtd-peca-est').value),utilizacoes:[],devolucoes:[]}));
             if(!pecas.length||pecas.some(p=>!p.nome||!Number.isInteger(p.quantidade)||p.quantidade<1))return alert('Adicione ao menos uma peça e informe quantidades inteiras maiores que zero.');
             if(!document.getElementById('estDataEnvio').value)return alert('Localize primeiro uma O.S. válida na guia Envios. A data de envio será preenchida automaticamente por ela.');
-            const registroRef=push(ref(db,'estoqueTecnicosTestes'));
-            const novo={tecnico:document.getElementById('estTecnico').value.trim(),os:document.getElementById('estOsEnvio').value.trim(),data:document.getElementById('estDataEnvio').value,observacao:document.getElementById('estObsEnvio').value.trim(),pecas,criadoEm:Date.now()};
-            try{await set(registroRef,novo); e.target.reset();document.getElementById('estDataEnvio').value='';document.getElementById('resultadoBuscaOsEstoque').innerHTML='';document.getElementById('listaPecasNovoEnvio').innerHTML='';adicionarLinhaPecaEstoque();alert('Envio registrado separadamente com sucesso.');}catch(err){console.error(err);alert('Erro ao registrar envio: '+(err.code||err.message));}
+            const tecnico=document.getElementById('estTecnico').value.trim();
+            const os=document.getElementById('estOsEnvio').value.trim();
+            const observacaoNova=document.getElementById('estObsEnvio').value.trim();
+            const chaveOs=valor=>String(valor||'').trim().toLocaleUpperCase('pt-BR');
+            const existente=dadosEstoqueTecnicos.find(r=>chaveOs(r.os)===chaveOs(os));
+            if(existente && String(existente.tecnico||'').trim().toLocaleUpperCase('pt-BR')!==tecnico.toLocaleUpperCase('pt-BR'))return alert('Esta O.S. já está lançada para outro técnico. Não é possível misturar os estoques.');
+            const novo={tecnico,os,data:document.getElementById('estDataEnvio').value,observacao:observacaoNova,pecas,criadoEm:Date.now()};
+            try{
+                if(existente){
+                    existente.pecas=[...(existente.pecas||[]),...pecas];
+                    if(observacaoNova)existente.observacao=existente.observacao?`${existente.observacao}\n${observacaoNova}`:observacaoNova;
+                    await salvarEstoqueTecnicos();
+                }else{
+                    const registroRef=push(ref(db,'estoqueTecnicosTestes'));
+                    await set(registroRef,novo);
+                    novo.id=registroRef.key;
+                    dadosEstoqueTecnicos.push(novo);
+                }
+                e.target.reset();document.getElementById('estDataEnvio').value='';document.getElementById('resultadoBuscaOsEstoque').innerHTML='';document.getElementById('listaPecasNovoEnvio').innerHTML='';adicionarLinhaPecaEstoque();renderizarEstoqueTecnicos();alert(existente?'Peças adicionadas ao lançamento existente da mesma O.S.':'Envio registrado com sucesso.');
+            }catch(err){console.error(err);alert('Erro ao registrar envio: '+(err.code||err.message));}
         });
         // As utilizações não são lançadas neste módulo. Envios da guia Envios
         // são usados apenas como contexto (cliente/peças) e nunca somados ao estoque.
