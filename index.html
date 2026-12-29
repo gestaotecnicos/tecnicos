@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistema de Gestão - Técnicos, Envios e Retornos</title>
+    <title>Sistema de Gestão - Técnicos, Envios, Retornos e Estoque</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -142,7 +142,7 @@
         /* Cinco abas com retângulos uniformes e mais compactos */
         #abasSistema {
             display: grid !important;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
+            grid-template-columns: repeat(6, minmax(0, 1fr));
             gap: .3rem !important;
             align-items: stretch;
             margin-bottom: .65rem !important;
@@ -164,7 +164,7 @@
         }
         #abasSistema .nav-link i { font-size: .78rem; margin-right: .22rem !important; }
         @media (max-width: 900px) {
-            #abasSistema { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .22rem !important; }
+            #abasSistema { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .22rem !important; }
             #abasSistema .nav-link { min-height: 35px; padding: .28rem .14rem; font-size: .73rem; }
         }
         @media (max-width: 576px) {
@@ -262,6 +262,11 @@
                 <li class="nav-item">
                     <button class="nav-link" id="tab-retornos" onclick="trocarAba('retornos')">
                         <i class="fas fa-undo-alt me-1"></i> Retornos
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" id="tab-estoque" onclick="trocarAba('estoque')">
+                        <i class="fas fa-boxes me-1"></i> Estoque dos Técnicos
                     </button>
                 </li>
                 <li class="nav-item">
@@ -938,6 +943,69 @@
                 </div>
             </div>
 
+            <!-- MÓDULO INDEPENDENTE: ESTOQUE EM POSSE DOS TÉCNICOS -->
+            <div id="secao-estoque" class="d-none">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div><h5 class="mb-1 text-info"><i class="fas fa-boxes me-2"></i>Estoque dos Técnicos</h5>
+                    <div class="small text-muted">Controle individual de cada envio, O.S. e peça. Não consolida envios diferentes.</div></div>
+                    <div class="small text-info" id="resumoEstoqueTecnicos">Carregando registros...</div>
+                </div>
+                <div class="row g-3 admin-panel d-none mb-4">
+                    <div class="col-12">
+                        <div class="card p-3">
+                            <h6 class="text-success"><i class="fas fa-truck me-2"></i>Novo envio de peças</h6>
+                            <form id="formNovoEnvioEstoque">
+                                <div class="row g-2">
+                                    <div class="col-md-6"><label class="form-label small">Técnico</label><input id="estTecnico" class="form-control form-control-sm" required placeholder="Nome do técnico"></div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small">O.S. do envio</label>
+                                        <div class="input-group input-group-sm">
+                                            <input id="estOsEnvio" list="listaOsEstoque" class="form-control" required placeholder="Digite a O.S. existente">
+                                            <button type="button" class="btn btn-outline-primary" id="btnBuscarOsEstoque" onclick="localizarOSEstoque()"><i class="fas fa-search me-1"></i>Buscar</button>
+                                        </div>
+                                        <datalist id="listaOsEstoque"></datalist>
+                                        <div id="resultadoBuscaOsEstoque" class="small mt-1" aria-live="polite"></div>
+                                    </div>
+                                    <div class="col-md-6"><label class="form-label small">Data do envio</label><input id="estDataEnvio" type="date" class="form-control form-control-sm" required readonly title="Preenchida automaticamente com a data da guia Envios"></div>
+                                    <div class="col-md-6"><label class="form-label small">Observação do envio</label><input id="estObsEnvio" class="form-control form-control-sm" placeholder="Opcional"></div>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mt-3 mb-2"><strong class="small">Peças deste envio</strong><button type="button" class="btn btn-outline-info btn-sm" onclick="adicionarLinhaPecaEstoque()"><i class="fas fa-plus me-1"></i>Adicionar peça</button></div>
+                                <div id="listaPecasNovoEnvio" class="d-grid gap-2"></div>
+                                <button class="btn btn-success btn-sm w-100 mt-3" type="submit"><i class="fas fa-save me-1"></i>Registrar envio independente</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="card p-3">
+                            <h6 class="text-info"><i class="fas fa-undo me-2"></i>Registrar devolução</h6>
+                            <form id="formDevolucaoEstoque" class="row g-2 align-items-end">
+                                <div class="col-lg-5"><label class="form-label small">Peça / envio original</label><select id="devEstoqueItem" class="form-select form-select-sm" required><option value="">Selecione um item com saldo</option></select></div>
+                                <div class="col-6 col-lg-2"><label class="form-label small">Quantidade devolvida</label><input id="devEstoqueQtd" type="number" min="1" step="1" class="form-control form-control-sm" required></div>
+                                <div class="col-6 col-lg-2"><label class="form-label small">Data</label><input id="devEstoqueData" type="date" class="form-control form-control-sm" required></div>
+                                <div class="col-lg-3"><label class="form-label small">Observação</label><input id="devEstoqueObs" class="form-control form-control-sm" placeholder="Opcional"></div>
+                                <div class="col-12"><button class="btn btn-outline-info btn-sm w-100" type="submit"><i class="fas fa-undo me-1"></i>Registrar devolução</button></div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="card p-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><h6 class="mb-0">Envios e saldos individuais</h6><input id="filtroEstoqueTecnico" class="form-control form-control-sm" style="max-width:280px" placeholder="Filtrar por técnico, O.S. ou peça" oninput="renderizarEstoqueTecnicos()"></div>
+                    <div id="listaEnviosEstoque"><div class="text-center text-muted py-3">Nenhum envio cadastrado.</div></div>
+                </div>
+                <div class="card p-3 mt-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div><h6 class="mb-1">Relatório do Estoque dos Técnicos</h6><div class="small text-muted">Peças enviadas, devoluções, saldo e contexto dos envios da guia Envios, sem contar o mesmo envio duas vezes.</div></div>
+                        <div class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-outline-info btn-sm" onclick="gerarRelatorioEstoqueTecnicos('pdf')"><i class="fas fa-print me-1"></i>Gerar relatório / PDF</button><button type="button" class="btn btn-outline-success btn-sm" onclick="gerarRelatorioEstoqueTecnicos('excel')"><i class="fas fa-file-excel me-1"></i>Exportar Excel</button></div>
+                    </div>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-4"><label class="form-label small">Técnico</label><input id="filtroRelatorioEstoqueTecnico" class="form-control form-control-sm" placeholder="Todos os técnicos"></div>
+                        <div class="col-md-3"><label class="form-label small">Data inicial</label><input id="filtroRelatorioEstoqueInicio" type="date" class="form-control form-control-sm"></div>
+                        <div class="col-md-3"><label class="form-label small">Data final</label><input id="filtroRelatorioEstoqueFim" type="date" class="form-control form-control-sm"></div>
+                        <div class="col-md-2"><button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="limparFiltrosRelatorioEstoque()">Limpar filtros</button></div>
+                    </div>
+                </div>
+            </div>
+
             <!-- CENTRAL DE BACKUP E RESTAURAÇÃO: modal no padrão do layout original -->
             <div id="modalBackup" class="modal fade" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered modal-xl">
@@ -984,6 +1052,7 @@
         let dadosTecnicos = [];
         let dadosEnvios = [];
         let dadosRetornos = [];
+        let dadosEstoqueTecnicos = [];
         let backupsDisponiveis = [];
         let backupsCarregados = false;
         let backupAutomaticoEmAndamento = false;
@@ -1107,7 +1176,7 @@
 
         window.trocarAba = function(aba) {
             abaAtual = aba;
-            ['tecnicos', 'envios', 'retornos', 'localizador', 'calculadora'].forEach(nome => {
+            ['tecnicos', 'envios', 'retornos', 'estoque', 'localizador', 'calculadora'].forEach(nome => {
                 document.getElementById(`tab-${nome}`).classList.toggle('active', nome === aba);
                 document.getElementById(`secao-${nome}`).classList.toggle('d-none', nome !== aba);
             });
@@ -1142,6 +1211,7 @@
                 dadosEnvios = valor ? (Array.isArray(valor) ? valor : Object.values(valor)).map(item => converterRegistroParaMaiusculas({ ...item, rastreio: normalizarCodigoTexto(item.rastreio) })) : [];
                 atualizarDropdownTecnicos('envios');
                 atualizarSelectOsEnvio();
+                atualizarListaOsEstoque();
                 filtrarEnvios();
             }, aoFalharLeitura);
 
@@ -1150,6 +1220,12 @@
                 dadosRetornos = valor ? (Array.isArray(valor) ? valor : Object.values(valor)).map(item => converterRegistroParaMaiusculas({ ...item, rastreio: normalizarCodigoTexto(item.rastreio) })) : [];
                 atualizarDropdownTecnicos('retornos');
                 filtrarRetornos();
+            }, aoFalharLeitura);
+
+            onValue(ref(db, 'estoqueTecnicosTestes'), (snapshot) => {
+                const valor = snapshot.val() || {};
+                dadosEstoqueTecnicos = Object.entries(valor).map(([id, registro]) => ({ id, ...registro }));
+                renderizarEstoqueTecnicos();
             }, aoFalharLeitura);
 
             onValue(ref(db, 'backups'), (snapshot) => {
@@ -1183,6 +1259,7 @@
             filtrarTecnicos();
             filtrarEnvios();
             filtrarRetornos();
+            renderizarEstoqueTecnicos();
         }
 
 
@@ -2268,7 +2345,8 @@
             return {
                 tecnicos: JSON.parse(JSON.stringify(dadosTecnicos || [])),
                 envios: JSON.parse(JSON.stringify(dadosEnvios || [])),
-                retornos: JSON.parse(JSON.stringify(dadosRetornos || []))
+                retornos: JSON.parse(JSON.stringify(dadosRetornos || [])),
+                estoqueTecnicos: JSON.parse(JSON.stringify(dadosEstoqueTecnicos || []))
             };
         }
 
@@ -2289,6 +2367,263 @@
             await set(novoBackupRef, registro);
             return { id: novoBackupRef.key, ...registro };
         }
+
+        // Pesquisa a O.S. diretamente no Realtime Database para não depender
+        // do carregamento assíncrono da lista local do módulo Envios.
+        function normalizarChaveOSEstoque(valor) {
+            return String(valor ?? '')
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toLocaleUpperCase('pt-BR').replace(/[^A-Z0-9]/g, '');
+        }
+        function obterCampoOSEstoque(registro) {
+            if (!registro || typeof registro !== 'object') return '';
+            const chave = Object.keys(registro).find(k => ['os', 'o.s.', 'ordemservico', 'ordem_servico'].includes(String(k).toLocaleLowerCase('pt-BR').replace(/\s/g, '')));
+            return chave ? registro[chave] : '';
+        }
+        function obterDataEnvioISOEstoque(registro) {
+            if (!registro || typeof registro !== 'object') return '';
+            const valor = registro.dataPed ?? registro.dataped ?? registro.data_ped ?? registro.data ?? '';
+            const texto = String(valor).trim();
+            if (!texto || texto === '-') return '';
+            if (/^\d{4}-\d{2}-\d{2}$/.test(texto)) return texto;
+            const m = texto.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
+            if (!m) return '';
+            let ano = Number(m[3]);
+            if (ano < 100) ano += ano >= 70 ? 1900 : 2000;
+            const dia = Number(m[1]), mes = Number(m[2]);
+            const data = new Date(ano, mes - 1, dia);
+            if (data.getFullYear() !== ano || data.getMonth() !== mes - 1 || data.getDate() !== dia) return '';
+            return `${ano}-${String(mes).padStart(2,'0')}-${String(dia).padStart(2,'0')}`;
+        }
+        window.atualizarListaOsEstoque = function() {
+            const lista = document.getElementById('listaOsEstoque');
+            if (!lista) return;
+            const osUnicas = [...new Set((dadosEnvios || []).map(e => String(obterCampoOSEstoque(e) || '').trim()).filter(os => os && os !== '-'))];
+            lista.innerHTML = osUnicas.map(os => `<option value="${textoSeguroEstoque(os)}"></option>`).join('');
+        };
+        window.localizarOSEstoque = async function() {
+            const campo = document.getElementById('estOsEnvio');
+            const resultado = document.getElementById('resultadoBuscaOsEstoque');
+            const botao = document.getElementById('btnBuscarOsEstoque');
+            const buscaOriginal = String(campo?.value || '').trim();
+            const busca = normalizarChaveOSEstoque(buscaOriginal);
+            const campoDataEnvio = document.getElementById('estDataEnvio');
+            if (campoDataEnvio) campoDataEnvio.value = '';
+            if (!resultado || !campo) return;
+            if (!busca) {
+                resultado.innerHTML = '<span class="text-danger">Digite o número da O.S. para pesquisar.</span>';
+                campo.focus();
+                return;
+            }
+            if (!db) {
+                resultado.innerHTML = '<span class="text-danger">O Firebase ainda não está conectado. Aguarde alguns segundos e tente novamente.</span>';
+                return;
+            }
+            const textoBotao = botao ? botao.innerHTML : '';
+            if (botao) { botao.disabled = true; botao.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Buscando...'; }
+            resultado.innerHTML = '<span class="text-info">Consultando os envios cadastrados no Firebase...</span>';
+            try {
+                const snapshot = await get(ref(db, 'envios'));
+                const valor = snapshot.val();
+                const registros = valor
+                    ? (Array.isArray(valor) ? valor : Object.values(valor)).filter(x => x && typeof x === 'object')
+                    : [];
+                // Mantém a lista em memória sincronizada com a leitura recém-realizada.
+                dadosEnvios = registros.map(item => converterRegistroParaMaiusculas({ ...item, rastreio: normalizarCodigoTexto(item.rastreio) }));
+                atualizarListaOsEstoque();
+                const encontrados = registros.filter(reg => normalizarChaveOSEstoque(obterCampoOSEstoque(reg)) === busca);
+                if (!encontrados.length) {
+                    resultado.innerHTML = `<div class="alert alert-warning py-2 mb-0">Nenhum envio encontrado para a O.S. <strong>${textoSeguroEstoque(buscaOriginal)}</strong>. Verifique o número e confirme se ela está cadastrada na aba Envios.</div>`;
+                    return;
+                }
+                const renderRegistro = (env, indice) => {
+                    const tecnico = env.tecnico || env.Tecnico || '—';
+                    const cliente = env.cliente || env.Cliente || '—';
+                    const pecas = env.pecas || env.Pecas || '—';
+                    return `<div class="border rounded p-2 mb-2 bg-light text-dark"><strong>Registro ${indice + 1} — O.S. ${textoSeguroEstoque(obterCampoOSEstoque(env))}</strong><br>Técnico: ${textoSeguroEstoque(tecnico)}<br>Cliente: ${textoSeguroEstoque(cliente)}<br>Peças do envio: ${textoSeguroEstoque(pecas)}</div>`;
+                };
+                if (encontrados.length === 1) {
+                    const env = encontrados[0];
+                    const tecnico = env.tecnico || env.Tecnico || '';
+                    if (tecnico && tecnico !== '-') document.getElementById('estTecnico').value = String(tecnico).toLocaleUpperCase('pt-BR');
+                    const dataEnvioISO = obterDataEnvioISOEstoque(env);
+                    if (dataEnvioISO) document.getElementById('estDataEnvio').value = dataEnvioISO;
+                    resultado.innerHTML = `<div class="alert alert-success py-2 mb-0"><strong><i class="fas fa-check-circle me-1"></i>O.S. localizada!</strong>${renderRegistro(env, 0)}<small>Data do envio ${dataEnvioISO ? 'preenchida automaticamente com a guia Envios' : 'não encontrada ou em formato não reconhecido na guia Envios'}. O estoque ficará vinculado a esta O.S.</small></div>`;
+                } else {
+                    const datasEncontradas = [...new Set(encontrados.map(obterDataEnvioISOEstoque).filter(Boolean))];
+                    if (datasEncontradas.length === 1) document.getElementById('estDataEnvio').value = datasEncontradas[0];
+                    resultado.innerHTML = `<div class="alert alert-warning py-2 mb-0"><strong>Foram encontrados ${encontrados.length} envios com essa O.S.</strong><br>Confira os registros abaixo. ${datasEncontradas.length === 1 ? 'A data foi preenchida porque é igual em todos os registros.' : 'Os registros não têm uma única data de envio identificável; use uma O.S. sem duplicidade para vincular a data corretamente.'}<div class="mt-2">${encontrados.map(renderRegistro).join('')}</div></div>`;
+                }
+            } catch (erro) {
+                console.error('Falha ao pesquisar O.S. para o Estoque dos Técnicos:', erro);
+                const detalhe = erro?.code || erro?.message || 'erro desconhecido';
+                resultado.innerHTML = `<div class="alert alert-danger py-2 mb-0"><strong>Não foi possível consultar a O.S. no Firebase.</strong><br>${textoSeguroEstoque(detalhe)}<br><small>Verifique a conexão e as permissões de leitura do nó envios.</small></div>`;
+            } finally {
+                if (botao) { botao.disabled = false; botao.innerHTML = textoBotao || '<i class="fas fa-search me-1"></i>Buscar'; }
+            }
+        };
+
+        // ==========================================
+        // MÓDULO: ESTOQUE EM POSSE DOS TÉCNICOS
+        // Cada envio é independente; cada envio aceita N peças.
+        // ==========================================
+        const hojeISOEstoque = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+        const textoSeguroEstoque = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const saldoItemEstoque = item => Math.max(0, Number(item.quantidade || 0) - (item.utilizacoes || []).reduce((a,x)=>a+Number(x.quantidade||0),0) - (item.devolucoes || []).reduce((a,x)=>a+Number(x.quantidade||0),0)); // utilizacoes antigas são preservadas apenas para compatibilidade histórica.
+        let contadorLinhasPecaEstoque = 0;
+        window.adicionarLinhaPecaEstoque = function(nome='', quantidade='') {
+            const id = ++contadorLinhasPecaEstoque;
+            const linha = document.createElement('div');
+            linha.className = 'row g-2 align-items-center';
+            linha.dataset.pecaLinha = id;
+            linha.innerHTML = `<div class="col-8"><input class="form-control form-control-sm nome-peca-est" required placeholder="Descrição da peça" value="${textoSeguroEstoque(nome)}"></div><div class="col-3"><input class="form-control form-control-sm qtd-peca-est" type="number" min="1" step="1" required placeholder="Qtd." value="${textoSeguroEstoque(quantidade)}"></div><div class="col-1 text-end"><button type="button" class="btn btn-outline-danger btn-sm" title="Remover peça" onclick="this.closest('[data-peca-linha]').remove()"><i class="fas fa-times"></i></button></div>`;
+            document.getElementById('listaPecasNovoEnvio').appendChild(linha);
+        };
+        function salvarEstoqueTecnicos() {
+            const obj = {};
+            dadosEstoqueTecnicos.forEach(r => { if (r.id) { const {id,...dados}=r; obj[id]=dados; } });
+            return set(ref(db,'estoqueTecnicosTestes'),obj).catch(err=>{ console.error(err); alert('Não foi possível salvar o módulo Estoque dos Técnicos: '+(err.code||err.message)); throw err; });
+        }
+        function obterItemEstoque(chave) {
+            const [envioId,itemId] = String(chave||'').split('::');
+            const envio = dadosEstoqueTecnicos.find(x=>x.id===envioId);
+            const item = envio && (envio.pecas||[]).find(x=>x.id===itemId);
+            return {envio,item};
+        }
+        function atualizarSeletoresEstoque() {
+            const dev=document.getElementById('devEstoqueItem');
+            if(!dev) return;
+            const atualDev=dev.value;
+            const opcoes=[];
+            dadosEstoqueTecnicos.forEach(e=>(e.pecas||[]).forEach(p=>{const saldo=saldoItemEstoque(p); if(saldo>0){const chave=`${e.id}::${p.id}`; const label=`${e.tecnico} | O.S. ${e.os} | ${p.nome} — disponível: ${saldo}`; opcoes.push({chave,label,saldo});}}));
+            const montar=(el,placeholder,selecionado)=>{el.innerHTML=`<option value="">${placeholder}</option>`+opcoes.map(o=>`<option value="${textoSeguroEstoque(o.chave)}">${textoSeguroEstoque(o.label)}</option>`).join(''); if(opcoes.some(o=>o.chave===selecionado))el.value=selecionado;};
+            montar(dev,'Selecione um item com saldo',atualDev);
+        }
+        window.estornarDevolucaoEstoque = async function(envioId, pecaId, devolucaoId, indice) {
+            const envio = dadosEstoqueTecnicos.find(e => e.id === envioId);
+            const peca = envio?.pecas?.find(p => p.id === pecaId);
+            if (!envio || !peca) return alert('Não foi possível localizar este lançamento. Atualize a tela e tente novamente.');
+            const devolucoes = peca.devolucoes || [];
+            const posicao = devolucoes.findIndex((d, i) => devolucaoId ? d.id === devolucaoId : i === Number(indice));
+            if (posicao < 0) return alert('Esta devolução não foi encontrada. Atualize a tela e tente novamente.');
+            const devolucao = devolucoes[posicao];
+            if (!confirm(`Confirma estornar a devolução de ${devolucao.quantidade} unidade(s) da peça "${peca.nome}"? O saldo disponível será recalculado e esta devolução deixará de constar no histórico.`)) return;
+            peca.devolucoes.splice(posicao, 1);
+            try {
+                await salvarEstoqueTecnicos();
+                renderizarEstoqueTecnicos();
+                alert('Devolução estornada. Agora, se desejar, você pode excluir o lançamento da peça.');
+            } catch (err) {
+                devolucoes.splice(posicao, 0, devolucao);
+                renderizarEstoqueTecnicos();
+                alert('Não foi possível estornar a devolução: ' + (err.code || err.message));
+            }
+        };
+
+        window.excluirPecaEstoque = async function(envioId, pecaId) {
+            const envio = dadosEstoqueTecnicos.find(e => e.id === envioId);
+            const peca = envio?.pecas?.find(p => p.id === pecaId);
+            if (!envio || !peca) return alert('Não foi possível localizar este lançamento. Atualize a tela e tente novamente.');
+            if (!confirm(`Confirma excluir o lançamento da peça "${peca.nome}" (${peca.quantidade} unidade(s)) para o técnico ${envio.tecnico}? Esta ação não poderá ser desfeita.`)) return;
+            envio.pecas = (envio.pecas || []).filter(p => p.id !== pecaId);
+            if (!envio.pecas.length) dadosEstoqueTecnicos = dadosEstoqueTecnicos.filter(e => e.id !== envioId);
+            try {
+                await salvarEstoqueTecnicos();
+                renderizarEstoqueTecnicos();
+                alert('Lançamento da peça excluído com sucesso.');
+            } catch (err) {
+                alert('Não foi possível excluir o lançamento: ' + (err.code || err.message));
+            }
+        };
+
+        window.renderizarEstoqueTecnicos = function() {
+            const destino=document.getElementById('listaEnviosEstoque'); if(!destino)return;
+            const filtro=(document.getElementById('filtroEstoqueTecnico')?.value||'').trim().toLocaleUpperCase('pt-BR');
+            const registros=[...dadosEstoqueTecnicos].sort((a,b)=>(b.criadoEm||0)-(a.criadoEm||0)).filter(e=>!filtro||[e.tecnico,e.os,...(e.pecas||[]).map(p=>p.nome)].join(' ').toLocaleUpperCase('pt-BR').includes(filtro));
+            const totalEnvios=dadosEstoqueTecnicos.length, totalPecas=dadosEstoqueTecnicos.reduce((n,e)=>n+(e.pecas||[]).length,0);
+            document.getElementById('resumoEstoqueTecnicos').textContent=`${totalEnvios} envio(s) independente(s) • ${totalPecas} item(ns) de peça`;
+            if(!registros.length){destino.innerHTML='<div class="text-center text-muted py-3">Nenhum envio encontrado.</div>'; atualizarSeletoresEstoque(); return;}
+            destino.innerHTML=registros.map(e=>`<div class="border border-secondary rounded p-3 mb-3">
+                <div class="d-flex flex-wrap justify-content-between gap-2 mb-2"><div><strong class="text-info">${textoSeguroEstoque(e.tecnico)}</strong> <span class="text-muted small">• O.S. ${textoSeguroEstoque(e.os)}</span><div class="small text-muted">Envio: ${textoSeguroEstoque(e.data||'')}</div>${e.observacao ? `<div class="small mt-1 p-2 rounded border border-info-subtle"><strong class="text-info">Observação do envio:</strong> ${textoSeguroEstoque(e.observacao)}</div>` : '<div class="small text-muted mt-1">Observação do envio: —</div>'}</div><span class="badge bg-secondary">Envio independente</span></div>
+                <div class="table-responsive"><table class="table table-dark table-sm table-bordered align-middle mb-0"><thead><tr><th>Peça</th><th class="text-end">Enviada</th><th class="text-end">Baixa histórica</th><th class="text-end">Devolvida</th><th class="text-end">Disponível</th><th>Movimentações</th><th class="text-center">Ação</th></tr></thead><tbody>${(e.pecas||[]).map(p=>{const usados=(p.utilizacoes||[]).reduce((a,x)=>a+Number(x.quantidade||0),0), devolvidos=(p.devolucoes||[]).reduce((a,x)=>a+Number(x.quantidade||0),0), saldo=saldoItemEstoque(p); const mov=[...(p.utilizacoes||[]).map(x=>({tipo:'uso',texto:`Uso ${x.quantidade} • ${x.data||''} • ${x.cliente||''} • Equip.: ${x.equipamento||''} • O.S. ${x.os||''}${x.pedidoRetorno?` • Pedido de Retorno: ${x.pedidoRetorno.pedido||'—'} | O.S. ${x.pedidoRetorno.os||'—'}`:''}${x.observacao?' • '+x.observacao:''}`})),...(p.devolucoes||[]).map((x,i)=>({tipo:'devolucao',id:x.id||'',indice:i,texto:`Devolução ${x.quantidade} • ${x.data||''}${x.observacao?' • '+x.observacao:''}`}))]; return `<tr><td>${textoSeguroEstoque(p.nome)}</td><td class="text-end">${p.quantidade}</td><td class="text-end">${usados}</td><td class="text-end">${devolvidos}</td><td class="text-end fw-bold ${saldo===0?'text-warning':'text-success'}">${saldo}</td><td class="small">${mov.length?mov.map(m=>`${textoSeguroEstoque(m.texto)}${m.tipo==='devolucao'?` <button type="button" class="btn btn-outline-warning btn-sm ms-1" onclick="estornarDevolucaoEstoque('${e.id}','${p.id}','${m.id}',${m.indice})" title="Estornar esta devolução"><i class="fas fa-undo me-1"></i>Estornar devolução</button>`:''}`).join('<hr class="my-1">'):'—'}</td><td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm" onclick="excluirPecaEstoque('${e.id}','${p.id}')" title="Excluir lançamento desta peça"><i class="fas fa-trash-alt"></i></button></td></tr>`;}).join('')}</tbody></table></div>
+                </div>`).join('');
+            atualizarSeletoresEstoque();
+        };
+        document.getElementById('estOsEnvio').addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); window.localizarOSEstoque(); }
+        });
+        document.getElementById('formNovoEnvioEstoque').addEventListener('submit',async e=>{
+            e.preventDefault(); if(!db)return alert('Aguarde a conexão com o Firebase.');
+            const linhas=[...document.querySelectorAll('#listaPecasNovoEnvio [data-peca-linha]')];
+            const pecas=linhas.map(l=>({id:push(ref(db,'estoqueTecnicosTestes')).key,nome:l.querySelector('.nome-peca-est').value.trim(),quantidade:Number(l.querySelector('.qtd-peca-est').value),utilizacoes:[],devolucoes:[]}));
+            if(!pecas.length||pecas.some(p=>!p.nome||!Number.isInteger(p.quantidade)||p.quantidade<1))return alert('Adicione ao menos uma peça e informe quantidades inteiras maiores que zero.');
+            if(!document.getElementById('estDataEnvio').value)return alert('Localize primeiro uma O.S. válida na guia Envios. A data de envio será preenchida automaticamente por ela.');
+            const registroRef=push(ref(db,'estoqueTecnicosTestes'));
+            const novo={tecnico:document.getElementById('estTecnico').value.trim(),os:document.getElementById('estOsEnvio').value.trim(),data:document.getElementById('estDataEnvio').value,observacao:document.getElementById('estObsEnvio').value.trim(),pecas,criadoEm:Date.now()};
+            try{await set(registroRef,novo); e.target.reset();document.getElementById('estDataEnvio').value='';document.getElementById('resultadoBuscaOsEstoque').innerHTML='';document.getElementById('listaPecasNovoEnvio').innerHTML='';adicionarLinhaPecaEstoque();alert('Envio registrado separadamente com sucesso.');}catch(err){console.error(err);alert('Erro ao registrar envio: '+(err.code||err.message));}
+        });
+        // As utilizações não são lançadas neste módulo. Envios da guia Envios
+        // são usados apenas como contexto (cliente/peças) e nunca somados ao estoque.
+        function dataRelatorioEstoque(valor) {
+            const t=String(valor||'').trim(); if(!t) return '';
+            if(/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+            const m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
+            if(!m) return ''; let a=Number(m[3]); if(a<100)a+=a>=70?1900:2000;
+            return `${a}-${String(Number(m[2])).padStart(2,'0')}-${String(Number(m[1])).padStart(2,'0')}`;
+        }
+        function montarDadosRelatorioEstoque() {
+            const tecnicoFiltro=(document.getElementById('filtroRelatorioEstoqueTecnico')?.value||'').trim().toLocaleUpperCase('pt-BR');
+            const inicio=document.getElementById('filtroRelatorioEstoqueInicio')?.value||'';
+            const fim=document.getElementById('filtroRelatorioEstoqueFim')?.value||'';
+            const resumo=[], movimentos=[];
+            (dadosEstoqueTecnicos||[]).forEach(e=>{
+                const tecnico=String(e.tecnico||''); if(tecnicoFiltro && !tecnico.toLocaleUpperCase('pt-BR').includes(tecnicoFiltro)) return;
+                const data=dataRelatorioEstoque(e.data);
+                if((inicio && (!data || data<inicio)) || (fim && (!data || data>fim))) return;
+                const relacionados=(dadosEnvios||[]).filter(x=>normalizarChaveOSEstoque(obterCampoOSEstoque(x))===normalizarChaveOSEstoque(e.os));
+                const clientes=[...new Set(relacionados.map(x=>x.cliente||x.Cliente||'').filter(x=>x && x!=='-'))].join(' / ');
+                (e.pecas||[]).forEach(p=>{
+                    const enviado=Number(p.quantidade||0);
+                    const baixasAntigas=(p.utilizacoes||[]).reduce((a,x)=>a+Number(x.quantidade||0),0);
+                    const devolvido=(p.devolucoes||[]).reduce((a,x)=>a+Number(x.quantidade||0),0);
+                    const saldo=saldoItemEstoque(p);
+                    resumo.push({Data:data,Tecnico:tecnico,'O.S. do envio':e.os||'',Cliente:clientes||'',Peça:p.nome||'', 'Quantidade enviada':enviado,'Devolução':devolvido,'Baixas históricas':baixasAntigas,'Saldo atual':saldo,'Observação do envio':e.observacao||''});
+                    movimentos.push({Data:data,Tipo:'Envio ao técnico',Técnico:tecnico,'O.S.':e.os||'',Peça:p.nome||'',Quantidade:enviado,Cliente:clientes||'',Observação:e.observacao||''});
+                    (p.devolucoes||[]).forEach(d=>{const dd=dataRelatorioEstoque(d.data)||d.data||''; if((inicio&&(!dd||dd<inicio))||(fim&&(!dd||dd>fim)))return; movimentos.push({Data:dd,Tipo:'Devolução',Técnico:tecnico,'O.S.':e.os||'',Peça:p.nome||'',Quantidade:Number(d.quantidade||0),Cliente:'',Observação:d.observacao||''});});
+                    (p.utilizacoes||[]).forEach(u=>{const du=dataRelatorioEstoque(u.data)||u.data||''; if((inicio&&(!du||du<inicio))||(fim&&(!du||du>fim)))return; movimentos.push({Data:du,Tipo:'Baixa histórica (registro antigo)',Técnico:tecnico,'O.S.':e.os||'',Peça:p.nome||'',Quantidade:Number(u.quantidade||0),Cliente:u.cliente||'',Observação:u.observacao||''});});
+                });
+            });
+            movimentos.sort((a,b)=>String(a.Data).localeCompare(String(b.Data)));
+            return {resumo,movimentos};
+        }
+        window.limparFiltrosRelatorioEstoque=function(){['filtroRelatorioEstoqueTecnico','filtroRelatorioEstoqueInicio','filtroRelatorioEstoqueFim'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});};
+        window.gerarRelatorioEstoqueTecnicos=function(formato){
+            const {resumo,movimentos}=montarDadosRelatorioEstoque();
+            if(!resumo.length){alert('Não há registros de estoque para os filtros informados.');return;}
+            if(formato==='excel'){
+                if(typeof XLSX==='undefined')return alert('A biblioteca de Excel não está disponível. Verifique a conexão e tente novamente.');
+                const wb=XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(resumo),'Resumo e saldos');
+                XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(movimentos),'Histórico');
+                XLSX.writeFile(wb,`Relatorio_Estoque_Tecnicos_${hojeISOEstoque()}.xlsx`);return;
+            }
+            const linhas=resumo.map(r=>`<tr>${Object.values(r).map(v=>`<td>${textoSeguroEstoque(v)}</td>`).join('')}</tr>`).join('');
+            const cab=Object.keys(resumo[0]).map(k=>`<th>${textoSeguroEstoque(k)}</th>`).join('');
+            const mov=movimentos.map(r=>`<tr>${Object.values(r).map(v=>`<td>${textoSeguroEstoque(v)}</td>`).join('')}</tr>`).join('');
+            const cabMov=movimentos.length?Object.keys(movimentos[0]).map(k=>`<th>${textoSeguroEstoque(k)}</th>`).join(''):'';
+            const w=window.open('','_blank'); if(!w)return alert('O navegador bloqueou a janela do relatório. Permita pop-ups para este sistema.');
+            w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Relatório Estoque dos Técnicos</title><style>body{font:12px Arial;padding:20px;color:#111}h1,h2{margin:18px 0 8px}table{width:100%;border-collapse:collapse;margin-bottom:24px}th,td{border:1px solid #999;padding:5px;text-align:left}th{background:#eee}p{color:#444}@media print{button{display:none}}</style></head><body><button onclick="window.print()">Imprimir / Salvar em PDF</button><h1>Relatório do Estoque dos Técnicos</h1><p>Gerado em ${new Date().toLocaleString('pt-BR')}. A guia Envios é consultada somente para contexto do cliente; seus itens não são somados novamente ao estoque.</p><h2>Resumo e saldos</h2><table><thead><tr>${cab}</tr></thead><tbody>${linhas}</tbody></table><h2>Histórico de movimentações</h2><table><thead><tr>${cabMov}</tr></thead><tbody>${mov}</tbody></table></body></html>`);w.document.close();
+        };
+        document.getElementById('formDevolucaoEstoque').addEventListener('submit',async e=>{
+            e.preventDefault();const {envio,item}=obterItemEstoque(document.getElementById('devEstoqueItem').value);if(!envio||!item)return alert('Selecione a peça do envio original.');
+            const qtd=Number(document.getElementById('devEstoqueQtd').value);if(!Number.isInteger(qtd)||qtd<1||qtd>saldoItemEstoque(item))return alert(`Quantidade inválida. Disponível neste envio: ${saldoItemEstoque(item)}.`);
+            item.devolucoes=item.devolucoes||[];item.devolucoes.push({id:push(ref(db,'estoqueTecnicosTestes')).key,quantidade:qtd,data:document.getElementById('devEstoqueData').value,observacao:document.getElementById('devEstoqueObs').value.trim(),criadoEm:Date.now()});
+            try{await salvarEstoqueTecnicos();e.target.reset();document.getElementById('devEstoqueData').value=hojeISOEstoque();alert('Devolução registrada no envio original.');}catch(_){ }
+        });
+        document.getElementById('estDataEnvio').value='';
+        document.getElementById('devEstoqueData').value=hojeISOEstoque();
+        window.adicionarLinhaPecaEstoque();
+        window.atualizarListaOsEstoque();
 
         window.fazerBackupManual = async function() {
             if (!isAdmin) { alert('Desbloqueie o Modo Administrador para fazer backup.'); return; }
@@ -2374,22 +2709,25 @@
             if (!isAdmin) return;
             const backup = backupsDisponiveis.find(item => item.id === id);
             const dados = backup && backup.dados;
-            if (!dados || !Array.isArray(dados.tecnicos) || !Array.isArray(dados.envios) || !Array.isArray(dados.retornos)) {
+            if (!dados || !Array.isArray(dados.tecnicos) || !Array.isArray(dados.envios) || !Array.isArray(dados.retornos) || (dados.estoqueTecnicos !== undefined && !Array.isArray(dados.estoqueTecnicos))) {
                 alert('Este backup está incompleto ou em formato inválido. Nenhum dado foi alterado.');
                 return;
             }
             const dh = dataHoraBackup(backup.criadoEm || 0);
-            if (!confirm(`Restaurar o backup de ${dh.data} às ${dh.hora}?\n\nAntes da restauração, será criada uma cópia de segurança dos dados atuais. Esta ação substituirá os registros atuais de Técnicos, Envios e Retornos.`)) return;
+            if (!confirm(`Restaurar o backup de ${dh.data} às ${dh.hora}?\n\nAntes da restauração, será criada uma cópia de segurança dos dados atuais. Esta ação substituirá os registros atuais de Técnicos, Envios, Retornos e Estoque dos Técnicos (quando incluído neste backup).`)) return;
             const status = document.getElementById('statusBackup');
             status.textContent = 'Criando cópia de segurança antes da restauração...';
             try {
                 await criarBackup('Segurança');
                 status.textContent = 'Restaurando os dados selecionados...';
-                await update(ref(db), {
-                    tecnicos: dados.tecnicos,
-                    envios: dados.envios,
-                    retornos: dados.retornos
-                });
+                // Na versão de testes, a restauração altera somente o estoque isolado de testes.
+                const dadosRestauracao = {};
+                if (Array.isArray(dados.estoqueTecnicos)) {
+                    const estoqueObj = {};
+                    dados.estoqueTecnicos.forEach(registro => { if (registro && registro.id) { const {id,...resto}=registro; estoqueObj[id]=resto; } });
+                    dadosRestauracao.estoqueTecnicosTestes = estoqueObj;
+                }
+                await update(ref(db), dadosRestauracao);
                 status.textContent = `Restauração concluída com sucesso (${dh.data} às ${dh.hora}).`;
                 alert('Backup restaurado com sucesso.');
             } catch (erro) {
