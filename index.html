@@ -2536,6 +2536,23 @@
             }
         };
 
+        window.editarObservacaoPecaEstoque = async function(envioId, pecaId) {
+            const envio = dadosEstoqueTecnicos.find(e => e.id === envioId);
+            const peca = envio?.pecas?.find(p => p.id === pecaId);
+            if (!envio || !peca) return alert('Não foi possível localizar esta peça. Atualize a tela e tente novamente.');
+            const atual = peca.observacao ?? envio.observacao ?? '';
+            const nova = prompt(`Editar observação da peça: ${peca.nome}`, atual);
+            if (nova === null) return;
+            peca.observacao = nova.trim();
+            try {
+                await salvarEstoqueTecnicos();
+                renderizarEstoqueTecnicos();
+                alert('Observação da peça atualizada com sucesso.');
+            } catch (err) {
+                alert('Não foi possível atualizar a observação: ' + (err.code || err.message));
+            }
+        };
+
         window.renderizarEstoqueTecnicos = function() {
             const destino=document.getElementById('listaEnviosEstoque'); if(!destino)return;
             const filtro=(document.getElementById('filtroEstoqueTecnico')?.value||'').trim().toLocaleUpperCase('pt-BR');
@@ -2544,8 +2561,8 @@
             document.getElementById('resumoEstoqueTecnicos').textContent=`${totalEnvios} envio(s) independente(s) • ${totalPecas} item(ns) de peça`;
             if(!registros.length){destino.innerHTML='<div class="text-center text-muted py-3">Nenhum envio encontrado.</div>'; atualizarSeletoresEstoque(); return;}
             destino.innerHTML=registros.map(e=>`<div class="border border-secondary rounded p-3 mb-3">
-                <div class="d-flex flex-wrap justify-content-between gap-2 mb-2"><div><strong class="text-info">${textoSeguroEstoque(e.tecnico)}</strong> <span class="text-muted small">• O.S. ${textoSeguroEstoque(e.os)}</span><div class="small text-muted">Envio: ${textoSeguroEstoque(e.data||'')}</div>${e.observacao ? `<div class="small mt-1 p-2 rounded border border-info-subtle"><strong class="text-info">Observação do envio:</strong> ${textoSeguroEstoque(e.observacao)}</div>` : '<div class="small text-muted mt-1">Observação do envio: —</div>'}</div><span class="badge bg-secondary">Envio independente</span></div>
-                <div class="table-responsive"><table class="table table-dark table-sm table-bordered align-middle mb-0"><thead><tr><th>Peça</th><th class="text-end">Enviada</th><th class="text-end">Baixa histórica</th><th class="text-end">Devolvida</th><th class="text-end">Disponível</th><th>Movimentações</th><th class="text-center">Ação</th></tr></thead><tbody>${(e.pecas||[]).map(p=>{const usados=(p.utilizacoes||[]).reduce((a,x)=>a+Number(x.quantidade||0),0), devolvidos=(p.devolucoes||[]).reduce((a,x)=>a+Number(x.quantidade||0),0), saldo=saldoItemEstoque(p); const mov=[...(p.utilizacoes||[]).map(x=>({tipo:'uso',texto:`Uso ${x.quantidade} • ${x.data||''} • ${x.cliente||''} • Equip.: ${x.equipamento||''} • O.S. ${x.os||''}${x.pedidoRetorno?` • Pedido de Retorno: ${x.pedidoRetorno.pedido||'—'} | O.S. ${x.pedidoRetorno.os||'—'}`:''}${x.observacao?' • '+x.observacao:''}`})),...(p.devolucoes||[]).map((x,i)=>({tipo:'devolucao',id:x.id||'',indice:i,texto:`Devolução ${x.quantidade} • ${x.data||''}${x.observacao?' • '+x.observacao:''}`}))]; return `<tr><td>${textoSeguroEstoque(p.nome)}</td><td class="text-end">${p.quantidade}</td><td class="text-end">${usados}</td><td class="text-end">${devolvidos}</td><td class="text-end fw-bold ${saldo===0?'text-warning':'text-success'}">${saldo}</td><td class="small">${mov.length?mov.map(m=>`${textoSeguroEstoque(m.texto)}${m.tipo==='devolucao'?` <button type="button" class="btn btn-outline-warning btn-sm ms-1" onclick="estornarDevolucaoEstoque('${e.id}','${p.id}','${m.id}',${m.indice})" title="Estornar esta devolução"><i class="fas fa-undo me-1"></i>Estornar devolução</button>`:''}`).join('<hr class="my-1">'):'—'}</td><td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm" onclick="excluirPecaEstoque('${e.id}','${p.id}')" title="Excluir lançamento desta peça"><i class="fas fa-trash-alt"></i></button></td></tr>`;}).join('')}</tbody></table></div>
+                <div class="d-flex flex-wrap justify-content-between gap-2 mb-2"><div><strong class="text-info">${textoSeguroEstoque(e.tecnico)}</strong> <span class="text-muted small">• O.S. ${textoSeguroEstoque(e.os)}</span><div class="small text-muted">Envio: ${textoSeguroEstoque(e.data||'')}</div></div><span class="badge bg-secondary">Envio independente</span></div>
+                <div class="table-responsive"><table class="table table-dark table-sm table-bordered align-middle mb-0"><thead><tr><th>Peça</th><th class="text-end">Enviada</th><th class="text-end">Baixa histórica</th><th class="text-end">Devolvida</th><th class="text-end">Disponível</th><th>Movimentações</th><th class="text-center">Ação</th></tr></thead><tbody>${(e.pecas||[]).map(p=>{const usados=(p.utilizacoes||[]).reduce((a,x)=>a+Number(x.quantidade||0),0), devolvidos=(p.devolucoes||[]).reduce((a,x)=>a+Number(x.quantidade||0),0), saldo=saldoItemEstoque(p); const mov=[...(p.utilizacoes||[]).map(x=>({tipo:'uso',texto:`Uso ${x.quantidade} • ${x.data||''} • ${x.cliente||''} • Equip.: ${x.equipamento||''} • O.S. ${x.os||''}${x.pedidoRetorno?` • Pedido de Retorno: ${x.pedidoRetorno.pedido||'—'} | O.S. ${x.pedidoRetorno.os||'—'}`:''}${x.observacao?' • '+x.observacao:''}`})),...(p.devolucoes||[]).map((x,i)=>({tipo:'devolucao',id:x.id||'',indice:i,texto:`Devolução ${x.quantidade} • ${x.data||''}${x.observacao?' • '+x.observacao:''}`}))]; return `<tr><td>${textoSeguroEstoque(p.nome)}<div class="small text-muted mt-1">Observação: ${textoSeguroEstoque(p.observacao ?? e.observacao ?? '—')}</div></td><td class="text-end">${p.quantidade}</td><td class="text-end">${usados}</td><td class="text-end">${devolvidos}</td><td class="text-end fw-bold ${saldo===0?'text-warning':'text-success'}">${saldo}</td><td class="small">${mov.length?mov.map(m=>`${textoSeguroEstoque(m.texto)}${m.tipo==='devolucao'?` <button type="button" class="btn btn-outline-warning btn-sm ms-1" onclick="estornarDevolucaoEstoque('${e.id}','${p.id}','${m.id}',${m.indice})" title="Estornar esta devolução"><i class="fas fa-undo me-1"></i>Estornar devolução</button>`:''}`).join('<hr class="my-1">'):'—'}</td><td class="text-center"><button type="button" class="btn btn-outline-primary btn-sm me-1" onclick="editarObservacaoPecaEstoque('${e.id}','${p.id}')" title="Editar observação desta peça"><i class="fas fa-edit"></i> Editar</button><button type="button" class="btn btn-outline-danger btn-sm" onclick="excluirPecaEstoque('${e.id}','${p.id}')" title="Excluir lançamento desta peça"><i class="fas fa-trash-alt"></i></button></td></tr>`;}).join('')}</tbody></table></div>
                 </div>`).join('');
             atualizarSeletoresEstoque();
         };
@@ -2555,7 +2572,7 @@
         document.getElementById('formNovoEnvioEstoque').addEventListener('submit',async e=>{
             e.preventDefault(); if(!db)return alert('Aguarde a conexão com o Firebase.');
             const linhas=[...document.querySelectorAll('#listaPecasNovoEnvio [data-peca-linha]')];
-            const pecas=linhas.map(l=>({id:push(ref(db,'estoqueTecnicosTestes')).key,nome:l.querySelector('.nome-peca-est').value.trim(),quantidade:Number(l.querySelector('.qtd-peca-est').value),utilizacoes:[],devolucoes:[]}));
+            const pecas=linhas.map(l=>({id:push(ref(db,'estoqueTecnicosTestes')).key,nome:l.querySelector('.nome-peca-est').value.trim(),quantidade:Number(l.querySelector('.qtd-peca-est').value),observacao:document.getElementById('estObsEnvio').value.trim(),utilizacoes:[],devolucoes:[]}));
             if(!pecas.length||pecas.some(p=>!p.nome||!Number.isInteger(p.quantidade)||p.quantidade<1))return alert('Adicione ao menos uma peça e informe quantidades inteiras maiores que zero.');
             if(!document.getElementById('estDataEnvio').value)return alert('Localize primeiro uma O.S. válida na guia Envios. A data de envio será preenchida automaticamente por ela.');
             const tecnico=document.getElementById('estTecnico').value.trim();
@@ -2568,7 +2585,6 @@
             try{
                 if(existente){
                     existente.pecas=[...(existente.pecas||[]),...pecas];
-                    if(observacaoNova)existente.observacao=existente.observacao?`${existente.observacao}\n${observacaoNova}`:observacaoNova;
                     await salvarEstoqueTecnicos();
                 }else{
                     const registroRef=push(ref(db,'estoqueTecnicosTestes'));
@@ -2604,8 +2620,8 @@
                     const baixasAntigas=(p.utilizacoes||[]).reduce((a,x)=>a+Number(x.quantidade||0),0);
                     const devolvido=(p.devolucoes||[]).reduce((a,x)=>a+Number(x.quantidade||0),0);
                     const saldo=saldoItemEstoque(p);
-                    resumo.push({Data:data,Tecnico:tecnico,'O.S. do envio':e.os||'',Cliente:clientes||'',Peça:p.nome||'', 'Quantidade enviada':enviado,'Devolução':devolvido,'Baixas históricas':baixasAntigas,'Saldo atual':saldo,'Observação do envio':e.observacao||''});
-                    movimentos.push({Data:data,Tipo:'Envio ao técnico',Técnico:tecnico,'O.S.':e.os||'',Peça:p.nome||'',Quantidade:enviado,Cliente:clientes||'',Observação:e.observacao||''});
+                    resumo.push({Data:data,Tecnico:tecnico,'O.S. do envio':e.os||'',Cliente:clientes||'',Peça:p.nome||'', 'Quantidade enviada':enviado,'Devolução':devolvido,'Baixas históricas':baixasAntigas,'Saldo atual':saldo,'Observação do envio':p.observacao??e.observacao??''});
+                    movimentos.push({Data:data,Tipo:'Envio ao técnico',Técnico:tecnico,'O.S.':e.os||'',Peça:p.nome||'',Quantidade:enviado,Cliente:clientes||'',Observação:p.observacao??e.observacao??''});
                     (p.devolucoes||[]).forEach(d=>{const dd=dataRelatorioEstoque(d.data)||d.data||''; if((inicio&&(!dd||dd<inicio))||(fim&&(!dd||dd>fim)))return; movimentos.push({Data:dd,Tipo:'Devolução',Técnico:tecnico,'O.S.':e.os||'',Peça:p.nome||'',Quantidade:Number(d.quantidade||0),Cliente:'',Observação:d.observacao||''});});
                     (p.utilizacoes||[]).forEach(u=>{const du=dataRelatorioEstoque(u.data)||u.data||''; if((inicio&&(!du||du<inicio))||(fim&&(!du||du>fim)))return; movimentos.push({Data:du,Tipo:'Baixa histórica (registro antigo)',Técnico:tecnico,'O.S.':e.os||'',Peça:p.nome||'',Quantidade:Number(u.quantidade||0),Cliente:u.cliente||'',Observação:u.observacao||''});});
                 });
